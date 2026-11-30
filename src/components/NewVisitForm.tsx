@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { createVisit } from "@/app/actions";
-import { SCHEDULE_FLAG_LABELS } from "@/lib/constants";
+import { specialtyProfile } from "@/lib/specialties";
+import Odontogram from "@/components/Odontogram";
 
 type Line = { genericName: string; brandName: string; dose: string; frequency: string; duration: string; scheduleFlag: string };
 const emptyLine: Line = { genericName: "", brandName: "", dose: "", frequency: "", duration: "", scheduleFlag: "NONE" };
@@ -13,12 +14,15 @@ export default function NewVisitForm({
   providerId,
   appointmentId,
   providerName,
+  specialty,
 }: {
   patientId: string;
   providerId: string;
   appointmentId?: string;
   providerName?: string;
+  specialty: string;
 }) {
+  const profile = specialtyProfile(specialty);
   const [lines, setLines] = useState<Line[]>([{ ...emptyLine }]);
 
   const update = (i: number, key: keyof Line, val: string) =>
@@ -33,7 +37,7 @@ export default function NewVisitForm({
 
       <div className="card p-5">
         <h2 className="mb-4 text-sm font-semibold text-slate-800">
-          Consultation note {providerName ? <span className="font-normal text-slate-500">· {providerName}</span> : null}
+          {profile.labels.visitNoun} note {providerName ? <span className="font-normal text-slate-500">· {providerName}</span> : null}
         </h2>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <div>
@@ -43,36 +47,47 @@ export default function NewVisitForm({
               <option value="FOLLOW_UP">Follow-up</option>
             </select>
           </div>
-          <div>
-            <label className="label">Injury site</label>
-            <input name="injurySite" className="input" placeholder="e.g. Right knee" />
-          </div>
-          <div>
-            <label className="label">Side</label>
-            <select name="injurySide" className="input" defaultValue="NA">
-              <option value="NA">N/A</option>
-              <option value="LEFT">Left</option>
-              <option value="RIGHT">Right</option>
-            </select>
-          </div>
+          {profile.clinical.injuryFields && (
+            <>
+              <div>
+                <label className="label">{profile.labels.siteLabel ?? "Site"}</label>
+                <input name="injurySite" className="input" placeholder="e.g. Right knee" />
+              </div>
+              <div>
+                <label className="label">{profile.labels.sideLabel ?? "Side"}</label>
+                <select name="injurySide" className="input" defaultValue="NA">
+                  <option value="NA">N/A</option>
+                  <option value="LEFT">Left</option>
+                  <option value="RIGHT">Right</option>
+                </select>
+              </div>
+            </>
+          )}
           <div>
             <label className="label">Follow-up (weeks)</label>
             <input name="followUpWeeks" type="number" min={0} className="input" placeholder="4" />
           </div>
           <div className="col-span-2 md:col-span-4">
-            <label className="label">Chief complaint</label>
-            <input name="complaint" className="input" placeholder="e.g. Knee pain, worse on stairs" />
+            <label className="label">{profile.labels.chiefComplaint}</label>
+            <input name="complaint" className="input" placeholder="e.g. Pain / swelling, when it started" />
           </div>
           <div className="col-span-2 md:col-span-2">
             <label className="label">Diagnosis</label>
-            <input name="diagnosis" className="input" placeholder="e.g. Osteoarthritis, right knee" />
+            <input name="diagnosis" className="input" placeholder="Provisional / final diagnosis" />
           </div>
           <div className="col-span-2 md:col-span-2">
             <label className="label">Plan</label>
-            <input name="plan" className="input" placeholder="e.g. Physio, NSAIDs, review in 4 weeks" />
+            <input name="plan" className="input" placeholder="Treatment plan / next steps" />
           </div>
         </div>
       </div>
+
+      {profile.clinical.odontogram && (
+        <div className="card p-5">
+          <h2 className="mb-3 text-sm font-semibold text-slate-800">Dental chart (odontogram)</h2>
+          <Odontogram />
+        </div>
+      )}
 
       <div className="card p-5">
         <div className="mb-3 flex items-center justify-between">
@@ -92,9 +107,9 @@ export default function NewVisitForm({
           </div>
           {lines.map((l, i) => (
             <div key={i} className="grid grid-cols-2 gap-2 md:grid-cols-12">
-              <input className="input md:col-span-3" placeholder="Generic (e.g. Aceclofenac)" value={l.genericName} onChange={(e) => update(i, "genericName", e.target.value)} />
+              <input className="input md:col-span-3" placeholder="Generic (e.g. Amoxicillin)" value={l.genericName} onChange={(e) => update(i, "genericName", e.target.value)} />
               <input className="input md:col-span-2" placeholder="Brand" value={l.brandName} onChange={(e) => update(i, "brandName", e.target.value)} />
-              <input className="input md:col-span-2" placeholder="100 mg" value={l.dose} onChange={(e) => update(i, "dose", e.target.value)} />
+              <input className="input md:col-span-2" placeholder="500 mg" value={l.dose} onChange={(e) => update(i, "dose", e.target.value)} />
               <input className="input md:col-span-2" placeholder="1-0-1" value={l.frequency} onChange={(e) => update(i, "frequency", e.target.value)} />
               <input className="input md:col-span-2" placeholder="5 days" value={l.duration} onChange={(e) => update(i, "duration", e.target.value)} />
               <div className="flex items-center gap-1 md:col-span-1">
@@ -114,7 +129,7 @@ export default function NewVisitForm({
         </div>
         <div className="mt-4">
           <label className="label">Advice</label>
-          <input name="advice" className="input" placeholder="e.g. Apply ice after activity; avoid stairs" />
+          <input name="advice" className="input" placeholder="e.g. Warm saline rinses; soft diet for 2 days" />
         </div>
         <p className="mt-2 text-[11px] text-slate-400">
           Prescriptions default to generic names and print with the doctor&apos;s NMC registration number (NMC 2023 norms).

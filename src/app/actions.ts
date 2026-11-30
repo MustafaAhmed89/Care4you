@@ -132,6 +132,25 @@ export async function createVisit(formData: FormData) {
     }
   }
 
+  // Clinic OS — Dental: persist the odontogram entries captured on the visit form.
+  let dental: any[] = [];
+  try {
+    dental = JSON.parse(String(formData.get("dentalChart") || "[]"));
+  } catch {}
+  const validDental = dental.filter((d) => d && d.toothNumber);
+  if (validDental.length) {
+    await prisma.dentalChartEntry.createMany({
+      data: validDental.map((d) => ({
+        visitId: visit.id,
+        toothNumber: String(d.toothNumber),
+        condition: d.condition || null,
+        procedure: d.procedure || null,
+        surface: d.surface || null,
+        note: d.note || null,
+      })),
+    });
+  }
+
   if (appointmentId) {
     await prisma.appointment.update({ where: { id: appointmentId }, data: { status: "COMPLETED" } });
   }
