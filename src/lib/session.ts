@@ -4,13 +4,13 @@ import { roleCan, type ResourceKey } from "@/lib/constants";
 import { getClinicConfig } from "@/lib/clinicConfig";
 
 // F-23 — real session helpers (replaces the demo `oc_role` cookie / role-switcher).
-export type SessionUser = { staffId: string; role: string; name: string; email: string | null };
+export type SessionUser = { staffId: string; role: string; name: string; email: string | null; clinicId: string | null };
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const session = await auth();
   const u = session?.user as any;
   if (!u?.staffId) return null;
-  return { staffId: u.staffId, role: u.role, name: u.name ?? "", email: u.email ?? null };
+  return { staffId: u.staffId, role: u.role, name: u.name ?? "", email: u.email ?? null, clinicId: u.clinicId ?? null };
 }
 
 // Redirects to /login if not signed in.

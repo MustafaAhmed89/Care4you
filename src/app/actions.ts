@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { prismaBase } from "@/lib/dbBase";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { formatInTimeZone } from "date-fns-tz";
@@ -332,23 +333,27 @@ export async function createHep(formData: FormData) {
   const valid = exercises.filter((e) => e && e.name && String(e.name).trim());
   if (valid.length === 0) return;
 
+  // Create the program (scoped → clinicId stamped), then its exercises via a scoped createMany
+  // so each child row is stamped too. A nested `exercises.create` would bypass the tenant
+  // extension and leave HepExercise.clinicId null.
   const hep = await prisma.homeExerciseProgram.create({
     data: {
       patientId,
       createdById: therapistId || undefined,
       title,
       note,
-      exercises: {
-        create: valid.map((e, i) => ({
-          name: String(e.name).trim(),
-          instructions: String(e.instructions || "").trim() || null,
-          sets: String(e.sets || "").trim() || null,
-          reps: String(e.reps || "").trim() || null,
-          frequency: String(e.frequency || "").trim() || null,
-          sortOrder: i,
-        })),
-      },
     },
+  });
+  await prisma.hepExercise.createMany({
+    data: valid.map((e, i) => ({
+      hepId: hep.id,
+      name: String(e.name).trim(),
+      instructions: String(e.instructions || "").trim() || null,
+      sets: String(e.sets || "").trim() || null,
+      reps: String(e.reps || "").trim() || null,
+      frequency: String(e.frequency || "").trim() || null,
+      sortOrder: i,
+    })),
   });
 
   revalidatePath(`/patients/${patientId}/physio`);
@@ -593,7 +598,9 @@ export async function respondToAppointment(formData: FormData) {
   const note = String(formData.get("note") || "").trim() || null;
   if (!id || !["CONFIRM", "RESCHEDULE", "CANCEL"].includes(action)) return;
 
-  const appt = await prisma.appointment.findUnique({ where: { id } });
+  // Public, login-free path: no clinic in the session context, so use the unscoped base client.
+  // The appointment id is a global cuid, so an unscoped lookup by id is safe here.
+  const appt = await prismaBase.appointment.findUnique({ where: { id } });
   if (!appt) return;
   // Once the patient has arrived or the visit is over, the link is read-only.
   if (["CHECKED_IN", "IN_PROGRESS", "COMPLETED"].includes(appt.status)) return;
@@ -605,7 +612,7 @@ export async function respondToAppointment(formData: FormData) {
   };
   const next = map[action];
 
-  await prisma.appointment.update({
+  await prismaBase.appointment.update({
     where: { id },
     data: {
       status: next.status,

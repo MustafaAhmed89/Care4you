@@ -1,7 +1,9 @@
-import type { PrismaClient } from "@prisma/client";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import bcrypt from "bcryptjs";
 import { DEMO_PASSWORD } from "./constants";
+import { prismaBase } from "./dbBase";
+import { prisma } from "./db";
+import { runWithClinic } from "./tenantContext";
 
 // Shared demo seed. Used by the CLI (prisma/seed.ts) and the /api/reseed cron.
 // Times are anchored to the clinic's timezone (IST) so the seeded "today" matches
@@ -23,29 +25,33 @@ function daysAgo(n: number) {
   return fromZonedTime(new Date(z.getFullYear(), z.getMonth(), z.getDate() - n, 12, 0, 0, 0), TZ);
 }
 
-export async function seedDemo(prisma: PrismaClient) {
-  // children first
-  await prisma.referral.deleteMany();
-  await prisma.homeExerciseProgram.deleteMany();
-  await prisma.physioRomEntry.deleteMany();
-  await prisma.physioAssessment.deleteMany();
-  await prisma.message.deleteMany();
-  await prisma.payment.deleteMany();
-  await prisma.invoiceLine.deleteMany();
-  await prisma.invoice.deleteMany();
-  await prisma.physioSession.deleteMany();
-  await prisma.physioPackage.deleteMany();
-  await prisma.imagingStudy.deleteMany();
-  await prisma.imagingOrder.deleteMany();
-  await prisma.rxLine.deleteMany();
-  await prisma.prescription.deleteMany();
-  await prisma.visit.deleteMany();
-  await prisma.appointment.deleteMany();
-  await prisma.patient.deleteMany();
-  await prisma.staff.deleteMany();
-  await prisma.clinic.deleteMany();
+export async function seedDemo() {
+  // Reset is GLOBAL (wipes every clinic's demo data), so it runs on the unscoped base client —
+  // there is no single clinic in context here. Children first to satisfy FK constraints.
+  await prismaBase.dentalChartEntry.deleteMany();
+  await prismaBase.referral.deleteMany();
+  await prismaBase.homeExerciseProgram.deleteMany();
+  await prismaBase.physioRomEntry.deleteMany();
+  await prismaBase.physioAssessment.deleteMany();
+  await prismaBase.message.deleteMany();
+  await prismaBase.payment.deleteMany();
+  await prismaBase.invoiceLine.deleteMany();
+  await prismaBase.invoice.deleteMany();
+  await prismaBase.physioSession.deleteMany();
+  await prismaBase.physioPackage.deleteMany();
+  await prismaBase.imagingStudy.deleteMany();
+  await prismaBase.imagingOrder.deleteMany();
+  await prismaBase.rxLine.deleteMany();
+  await prismaBase.prescription.deleteMany();
+  await prismaBase.visit.deleteMany();
+  await prismaBase.appointment.deleteMany();
+  await prismaBase.patient.deleteMany();
+  await prismaBase.staff.deleteMany();
+  await prismaBase.clinic.deleteMany();
 
-  await prisma.clinic.create({
+  // The tenant root — created unscoped. Everything after runs inside runWithClinic(clinic.id),
+  // where the scoped `prisma` stamps this clinicId onto every tenant row automatically.
+  const clinic = await prismaBase.clinic.create({
     data: {
       name: "OrthoCure Clinic",
       tagline: "Orthopaedics • Physiotherapy • Digital X-ray",
@@ -64,6 +70,9 @@ export async function seedDemo(prisma: PrismaClient) {
     },
   });
 
+  // Everything below is tenant data for THIS clinic. runWithClinic puts clinic.id in async
+  // context, so the scoped `prisma` auto-filters every read and stamps clinicId on every write.
+  return runWithClinic(clinic.id, async () => {
   // F-23: all demo staff share one demo password (hashed). One account per role so the
   // /login quick-fill can demonstrate role-based access. Real clinics set
   // NEXT_PUBLIC_DEMO_MODE="false" and manage their own accounts.
@@ -226,11 +235,12 @@ export async function seedDemo(prisma: PrismaClient) {
       note: "Do these daily. A little ache is normal; stop and call the clinic if you get sharp pain.",
       sharedAt: daysAgo(2),
       exercises: {
+        // Nested creates are NOT auto-scoped by the client extension — stamp clinicId explicitly.
         create: [
-          { name: "Quadriceps sets (static)", instructions: "Tighten the thigh, push the knee down into the bed, hold, relax.", sets: "3", reps: "10 (hold 5s)", frequency: "2x/day", sortOrder: 0 },
-          { name: "Straight leg raise", instructions: "Keep the knee straight, lift the leg ~30 cm, hold, lower slowly.", sets: "3", reps: "10", frequency: "Daily", sortOrder: 1 },
-          { name: "Heel slides", instructions: "Slide the heel towards the buttock to bend the knee, then straighten.", sets: "3", reps: "10", frequency: "2x/day", sortOrder: 2 },
-          { name: "Wall squats", instructions: "Back against a wall, slide down to a shallow squat, hold, then rise.", sets: "3", reps: "hold 10s", frequency: "Daily", sortOrder: 3 },
+          { clinicId: clinic.id, name: "Quadriceps sets (static)", instructions: "Tighten the thigh, push the knee down into the bed, hold, relax.", sets: "3", reps: "10 (hold 5s)", frequency: "2x/day", sortOrder: 0 },
+          { clinicId: clinic.id, name: "Straight leg raise", instructions: "Keep the knee straight, lift the leg ~30 cm, hold, lower slowly.", sets: "3", reps: "10", frequency: "Daily", sortOrder: 1 },
+          { clinicId: clinic.id, name: "Heel slides", instructions: "Slide the heel towards the buttock to bend the knee, then straighten.", sets: "3", reps: "10", frequency: "2x/day", sortOrder: 2 },
+          { clinicId: clinic.id, name: "Wall squats", instructions: "Back against a wall, slide down to a shallow squat, hold, then rise.", sets: "3", reps: "hold 10s", frequency: "Daily", sortOrder: 3 },
         ],
       },
     },
@@ -257,7 +267,7 @@ export async function seedDemo(prisma: PrismaClient) {
         patientId: P.deepa.id, packageId: pkgDeepa.id, therapistId: priya.id, date: daysAgo(a.d),
         painScore: a.pain, scaleType: "LEFS", scaleScore: a.score, scaleMax: 80,
         note: `Knee OA rehab review — pain ${a.pain}/10, LEFS ${a.score}/80.`,
-        rom: { create: [{ joint: "Right Knee Flexion", degrees: a.rom }] },
+        rom: { create: [{ clinicId: clinic.id, joint: "Right Knee Flexion", degrees: a.rom }] },
       },
     });
   }
@@ -270,7 +280,7 @@ export async function seedDemo(prisma: PrismaClient) {
         patientId: P.rajesh.id, packageId: pkgRajesh.id, therapistId: priya.id, date: daysAgo(a.d),
         painScore: a.pain, scaleType: "ODI", scaleScore: a.score, scaleMax: 100,
         note: `Low back pain rehab — ODI ${a.score}% (lower is better).`,
-        rom: { create: [{ joint: "Lumbar Flexion", degrees: a.rom }] },
+        rom: { create: [{ clinicId: clinic.id, joint: "Lumbar Flexion", degrees: a.rom }] },
       },
     });
   }
@@ -331,4 +341,5 @@ export async function seedDemo(prisma: PrismaClient) {
   const patientCount = await prisma.patient.count();
   const apptCount = await prisma.appointment.count();
   return { patients: patientCount, appointments: apptCount };
+  });
 }
