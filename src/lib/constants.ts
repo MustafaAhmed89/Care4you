@@ -238,6 +238,7 @@ export const ACTION_ROLES = {
   sendMessage: [R.OWNER_DOCTOR, R.FRONT_DESK, R.ADMIN],
   markRequestHandled: [R.OWNER_DOCTOR, R.FRONT_DESK, R.ADMIN],
   updateClinic: [R.OWNER_DOCTOR, R.ADMIN],
+  setSpecialty: [R.OWNER_DOCTOR, R.ADMIN],
 } satisfies Record<string, string[]>;
 
 const NAV_KEYS: NavKey[] = ["queue", "patients", "physio", "imaging", "billing", "messages", "reports", "settings"];
