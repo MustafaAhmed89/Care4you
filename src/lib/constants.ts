@@ -17,6 +17,13 @@ export const ROLE_LABELS: Record<string, string> = {
   ADMIN: "Admin",
 };
 
+// Clinic OS — PLATFORM branding (shown pre-login, where no single clinic is known).
+// After login the staff shell shows the signed-in clinic's own name + specialty tagline.
+// Change these to rebrand the product.
+export const PRODUCT_NAME = "Rhyfman";
+export const PRODUCT_TAGLINE = "Clinic management, simplified";
+export const PRODUCT_INITIALS = "R";
+
 // F-23 — demo logins shown as one-click quick-fill on /login (demo mode only).
 // A real clinic sets NEXT_PUBLIC_DEMO_MODE="false" to hide this panel and manages
 // its own staff accounts. All demo accounts share DEMO_PASSWORD (seeded, hashed).

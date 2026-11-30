@@ -3,20 +3,12 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { DEMO_LOGINS, DEMO_PASSWORD } from "@/lib/constants";
+import { DEMO_LOGINS, DEMO_PASSWORD, PRODUCT_NAME, PRODUCT_TAGLINE, PRODUCT_INITIALS } from "@/lib/constants";
 
 // Demo quick-fill panel is shown unless explicitly disabled for a real clinic.
 const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
 
-export default function LoginForm({
-  clinicName,
-  logoInitials,
-  tagline,
-}: {
-  clinicName: string;
-  logoInitials: string;
-  tagline: string;
-}) {
+export default function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const callbackUrl = params.get("callbackUrl") || "/";
@@ -49,11 +41,11 @@ export default function LoginForm({
     <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
       <div className="mb-6 flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 text-sm font-bold text-white">
-          {logoInitials}
+          {PRODUCT_INITIALS}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-base font-semibold text-slate-800">{clinicName}</p>
-          {tagline && <p className="truncate text-xs text-slate-400">{tagline}</p>}
+          <p className="truncate text-base font-semibold text-slate-800">{PRODUCT_NAME}</p>
+          <p className="truncate text-xs text-slate-400">{PRODUCT_TAGLINE}</p>
         </div>
       </div>
 
