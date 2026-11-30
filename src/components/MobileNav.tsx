@@ -19,10 +19,12 @@ import { ROLE_NAV } from "@/lib/constants";
 // `fixed inset-0` cover the whole viewport correctly.
 export default function MobileNav({
   role,
+  enabledModules,
   clinicName,
   logoInitials,
 }: {
   role: string;
+  enabledModules: string[];
   clinicName: string;
   logoInitials: string;
 }) {
@@ -42,7 +44,8 @@ export default function MobileNav({
     };
   }, [open]);
 
-  const allowed = new Set(ROLE_NAV[role] ?? ROLE_NAV.OWNER_DOCTOR);
+  const mods = new Set(enabledModules);
+  const allowed = new Set((ROLE_NAV[role] ?? ROLE_NAV.OWNER_DOCTOR).filter((k) => mods.has(k)));
   const items = NAV.filter((n) => allowed.has(n.key));
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 

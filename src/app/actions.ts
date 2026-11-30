@@ -8,6 +8,7 @@ import { CLINIC_TZ } from "@/lib/day";
 import { buildMessage, getProvider, type MessageType } from "@/lib/messaging";
 import { requireRole } from "@/lib/session";
 import { ACTION_ROLES } from "@/lib/constants";
+import { specialtyProfile } from "@/lib/specialties";
 
 function todayRange() {
   const start = new Date();
@@ -129,6 +130,25 @@ export async function createVisit(formData: FormData) {
         })),
       });
     }
+  }
+
+  // Clinic OS — Dental: persist the odontogram entries captured on the visit form.
+  let dental: any[] = [];
+  try {
+    dental = JSON.parse(String(formData.get("dentalChart") || "[]"));
+  } catch {}
+  const validDental = dental.filter((d) => d && d.toothNumber);
+  if (validDental.length) {
+    await prisma.dentalChartEntry.createMany({
+      data: validDental.map((d) => ({
+        visitId: visit.id,
+        toothNumber: String(d.toothNumber),
+        condition: d.condition || null,
+        procedure: d.procedure || null,
+        surface: d.surface || null,
+        note: d.note || null,
+      })),
+    });
   }
 
   if (appointmentId) {
@@ -629,6 +649,23 @@ export async function updateClinic(formData: FormData) {
       aerbLicenceNo: String(formData.get("aerbLicenceNo") || "") || null,
       pharmacyEnabled: formData.get("pharmacyEnabled") === "on",
     },
+  });
+  revalidatePath("/", "layout");
+  revalidatePath("/settings");
+}
+
+// ---- clinic type / specialty (Clinic OS) ----
+// Switches the whole app's modules/menus/terminology; also resets the tagline to the
+// specialty default so the re-skin is visible. (Single-clinic in Phase 1.)
+export async function setSpecialty(formData: FormData) {
+  await requireRole(...ACTION_ROLES.setSpecialty);
+  const key = String(formData.get("specialty") || "ORTHO");
+  const clinic = await prisma.clinic.findFirst();
+  if (!clinic) return;
+  const profile = specialtyProfile(key);
+  await prisma.clinic.update({
+    where: { id: clinic.id },
+    data: { specialty: profile.key, tagline: profile.labels.tagline },
   });
   revalidatePath("/", "layout");
   revalidatePath("/settings");

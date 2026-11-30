@@ -33,6 +33,7 @@ model Clinic {
   aerbRenewal    DateTime?
   kpmeRegNo      String?
   pharmacyEnabled Boolean @default(false)
+  specialty      String   @default("ORTHO") // ORTHO | DENTAL | GP | DERMA — drives modules/labels (Clinic OS, see src/lib/specialties.ts)
   createdAt      DateTime @default(now())
 }
 
@@ -137,6 +138,7 @@ model Visit {
   studies      ImagingStudy[]
   referrals    Referral[]
   imagingOrders ImagingOrder[]
+  dentalChart  DentalChartEntry[]
 }
 
 model Prescription {
@@ -373,4 +375,20 @@ model Referral {
   visit    Visit?  @relation(fields: [visitId], references: [id])
 
   @@index([patientId])
+}
+
+// Clinic OS — Dental module (F-32). One row per tooth touched during a visit.
+model DentalChartEntry {
+  id          String   @id @default(cuid())
+  visitId     String
+  toothNumber String // FDI notation, e.g. "16", "36", or "55" (deciduous)
+  condition   String? // caries | fractured | missing | restored | ...
+  procedure   String? // scaling | filling | RCT | extraction | crown | ...
+  surface     String? // optional: M/O/D/B/L
+  note        String?
+  createdAt   DateTime @default(now())
+
+  visit Visit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@index([visitId])
 }

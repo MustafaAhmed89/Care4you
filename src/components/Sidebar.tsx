@@ -7,17 +7,20 @@ import { ROLE_NAV } from "@/lib/constants";
 
 export default function Sidebar({
   role,
+  enabledModules,
   clinicName,
   tagline,
   logoInitials,
 }: {
   role: string;
+  enabledModules: string[];
   clinicName: string;
   tagline: string;
   logoInitials: string;
 }) {
   const pathname = usePathname();
-  const allowed = new Set(ROLE_NAV[role] ?? ROLE_NAV.OWNER_DOCTOR);
+  const mods = new Set(enabledModules);
+  const allowed = new Set((ROLE_NAV[role] ?? ROLE_NAV.OWNER_DOCTOR).filter((k) => mods.has(k)));
   const items = NAV.filter((n) => allowed.has(n.key));
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
