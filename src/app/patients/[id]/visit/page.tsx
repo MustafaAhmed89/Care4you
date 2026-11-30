@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
+import { getClinicConfig } from "@/lib/clinicConfig";
 import { PageHeader, BackLink, Avatar } from "@/components/ui";
 import NewVisitForm from "@/components/NewVisitForm";
 import { initials, ageGender } from "@/lib/format";
@@ -15,6 +16,7 @@ export default async function NewVisitPage({
   searchParams: { providerId?: string; apptId?: string };
 }) {
   await requireResource("visit");
+  const { profile } = await getClinicConfig();
   const patient = await prisma.patient.findUnique({ where: { id: params.id } });
   if (!patient) notFound();
 
@@ -46,6 +48,7 @@ export default async function NewVisitPage({
         providerId={provider.id}
         appointmentId={searchParams.apptId}
         providerName={provider.name}
+        specialty={profile.key}
       />
     </div>
   );

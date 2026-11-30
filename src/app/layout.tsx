@@ -2,8 +2,8 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
+import { getClinicConfig } from "@/lib/clinicConfig";
 import Sidebar from "@/components/Sidebar";
 import TopBar from "@/components/TopBar";
 
@@ -34,7 +34,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const clinic = await prisma.clinic.findFirst();
+  const { clinic, profile, enabledModules } = await getClinicConfig();
+  const tagline = clinic?.tagline?.trim() || profile.labels.tagline;
 
   return (
     <html lang="en">
@@ -42,13 +43,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <div className="flex min-h-screen">
           <Sidebar
             role={user.role}
+            enabledModules={enabledModules}
             clinicName={clinic?.name ?? "OrthoCare"}
-            tagline={clinic?.tagline ?? ""}
+            tagline={tagline}
             logoInitials={clinic?.logoInitials ?? "OC"}
           />
           <div className="flex min-w-0 flex-1 flex-col">
             <TopBar
               role={user.role}
+              enabledModules={enabledModules}
               userName={user.name}
               clinicPhone={clinic?.phone ?? ""}
               clinicName={clinic?.name ?? "OrthoCare"}

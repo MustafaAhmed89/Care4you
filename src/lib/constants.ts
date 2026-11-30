@@ -176,6 +176,33 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { name: "Wrist flexor stretch", instructions: "Extend the arm, gently pull the fingers back with the other hand.", sets: "3", reps: "hold 20s", frequency: "Daily" },
 ];
 
+// Clinic OS — Dental module catalogs (F-32). Conditions + procedures drive the
+// odontogram's per-tooth dropdowns (and later the billing line items).
+export const DENTAL_CONDITIONS: string[] = [
+  "Caries",
+  "Fractured",
+  "Mobile",
+  "Missing",
+  "Impacted",
+  "Sensitive",
+  "Restored",
+  "Abscess",
+];
+export const DENTAL_PROCEDURES: string[] = [
+  "Consultation",
+  "Scaling & polishing",
+  "Composite filling",
+  "Amalgam filling",
+  "Root canal (RCT)",
+  "Extraction",
+  "Crown",
+  "Bridge",
+  "Implant",
+  "Denture",
+  "Whitening",
+  "OPG / X-ray",
+];
+
 // ── RBAC (F-23 PR-B) ──────────────────────────────────────────────────────
 // Single source of truth for role-based access. `RESOURCE_ROLES` drives BOTH the
 // sidebar menus and the server-side PAGE guards (see requireResource). Server
@@ -238,6 +265,7 @@ export const ACTION_ROLES = {
   sendMessage: [R.OWNER_DOCTOR, R.FRONT_DESK, R.ADMIN],
   markRequestHandled: [R.OWNER_DOCTOR, R.FRONT_DESK, R.ADMIN],
   updateClinic: [R.OWNER_DOCTOR, R.ADMIN],
+  setSpecialty: [R.OWNER_DOCTOR, R.ADMIN],
 } satisfies Record<string, string[]>;
 
 const NAV_KEYS: NavKey[] = ["queue", "patients", "physio", "imaging", "billing", "messages", "reports", "settings"];

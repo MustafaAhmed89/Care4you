@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
 import { updateClinic } from "@/app/actions";
 import { PageHeader, Card, CardHeader } from "@/components/ui";
+import SpecialtySwitcher from "@/components/SpecialtySwitcher";
 import { fmtDate } from "@/lib/format";
 
 // F-26 — CSV exports offered on the Settings page (paired with the full JSON backup).
@@ -27,6 +28,16 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Settings" subtitle="Clinic identity, GST, X-ray & modules" />
+
+      <Card className="mb-5">
+        <CardHeader title="Clinic type" subtitle="Switches modules, menus & terminology for your specialty" />
+        <div className="p-5">
+          <SpecialtySwitcher current={clinic.specialty} />
+          <p className="mt-2 text-[11px] text-slate-400">
+            Re-skins the app — e.g. Dental hides Physiotherapy &amp; HEP and (soon) shows the tooth chart.
+          </p>
+        </div>
+      </Card>
 
       <form action={updateClinic} className="space-y-5">
         <Card>
