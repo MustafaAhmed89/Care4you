@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { roleCan, type ResourceKey } from "@/lib/constants";
+import { getClinicConfig } from "@/lib/clinicConfig";
 
 // F-23 — real session helpers (replaces the demo `oc_role` cookie / role-switcher).
 export type SessionUser = { staffId: string; role: string; name: string; email: string | null };
@@ -31,5 +32,9 @@ export async function requireRole(...roles: string[]): Promise<SessionUser> {
 export async function requireResource(resource: ResourceKey): Promise<SessionUser> {
   const u = await requireUser();
   if (!roleCan(u.role, resource)) redirect("/patients");
+  // Clinic OS: the module must also be enabled for this clinic's specialty
+  // (e.g. a Dental clinic has physio/HEP off). `patients`/`settings` are always on.
+  const { enabledModules } = await getClinicConfig();
+  if (!enabledModules.includes(resource)) redirect("/patients");
   return u;
 }
