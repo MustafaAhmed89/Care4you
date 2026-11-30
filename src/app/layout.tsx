@@ -4,12 +4,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { getClinicConfig } from "@/lib/clinicConfig";
+import { PRODUCT_NAME } from "@/lib/constants";
 import Sidebar from "@/components/Sidebar";
 import TopBar from "@/components/TopBar";
 
 export const metadata: Metadata = {
-  title: "OrthoCare — Clinic OS",
-  description: "Simple clinic management for small ortho & physio clinics",
+  title: `${PRODUCT_NAME} — Clinic OS`,
+  description: "Clinic management software for modern clinics",
 };
 
 export const dynamic = "force-dynamic";
