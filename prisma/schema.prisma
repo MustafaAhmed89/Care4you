@@ -5,6 +5,10 @@
 // (kept as Strings so the model stays portable; swap to native enums later if desired).
 // To run fully offline on SQLite instead, set provider="sqlite", remove directUrl,
 // and set DATABASE_URL="file:./dev.db".
+//
+// Clinic OS — Phase 2 multi-tenancy: every tenant model carries `clinicId` (nullable while
+// existing rows are backfilled; the app always sets it). Queries are auto-scoped by the
+// signed-in clinic via the Prisma extension in src/lib/db.ts. See CLINIC-OS-PLAN.md §3-4.
 
 generator client {
   provider = "prisma-client-js"
@@ -35,10 +39,33 @@ model Clinic {
   pharmacyEnabled Boolean @default(false)
   specialty      String   @default("ORTHO") // ORTHO | DENTAL | GP | DERMA — drives modules/labels (Clinic OS, see src/lib/specialties.ts)
   createdAt      DateTime @default(now())
+
+  // Phase 2 — tenant children (every row below belongs to exactly one clinic).
+  staff             Staff[]
+  patients          Patient[]
+  appointments      Appointment[]
+  visits            Visit[]
+  prescriptions     Prescription[]
+  rxLines           RxLine[]
+  imagingStudies    ImagingStudy[]
+  imagingOrders     ImagingOrder[]
+  heps              HomeExerciseProgram[]
+  hepExercises      HepExercise[]
+  physioPackages    PhysioPackage[]
+  physioSessions    PhysioSession[]
+  physioAssessments PhysioAssessment[]
+  physioRomEntries  PhysioRomEntry[]
+  invoices          Invoice[]
+  invoiceLines      InvoiceLine[]
+  payments          Payment[]
+  messages          Message[]
+  referrals         Referral[]
+  dentalChart       DentalChartEntry[]
 }
 
 model Staff {
   id        String   @id @default(cuid())
+  clinicId  String?
   name      String
   role      String // OWNER_DOCTOR | FRONT_DESK | PHYSIO | PHARMACIST | ADMIN
   nmcRegNo  String?
@@ -55,6 +82,7 @@ model Staff {
   passwordHash String?
   lastLoginAt  DateTime?
 
+  clinic       Clinic?  @relation(fields: [clinicId], references: [id])
   appointments Appointment[]
   visits       Visit[]
   physioSessions PhysioSession[] @relation("TherapistSessions")
@@ -64,10 +92,13 @@ model Staff {
   imagingOrders  ImagingOrder[]   @relation("OrderedBy")
   imagingStudies ImagingStudy[]   @relation("Operator")
   heps           HomeExerciseProgram[] @relation("HepBy")
+
+  @@index([clinicId])
 }
 
 model Patient {
   id            String   @id @default(cuid())
+  clinicId      String?
   name          String
   phone         String
   gender        String?  // M | F | O
@@ -80,6 +111,7 @@ model Patient {
   createdAt     DateTime @default(now())
   softDeleted   Boolean  @default(false)
 
+  clinic        Clinic?  @relation(fields: [clinicId], references: [id])
   appointments  Appointment[]
   visits        Visit[]
   studies       ImagingStudy[]
@@ -90,10 +122,13 @@ model Patient {
   referrals     Referral[]
   imagingOrders ImagingOrder[]
   heps          HomeExerciseProgram[]
+
+  @@index([clinicId])
 }
 
 model Appointment {
   id            String   @id @default(cuid())
+  clinicId      String?
   patientId     String
   providerId    String
   serviceType   String   // CONSULT | PHYSIO | XRAY | FOLLOWUP
@@ -109,14 +144,18 @@ model Appointment {
   requestHandled  Boolean   @default(false) // desk has actioned the freed/rebooked slot
   createdAt     DateTime @default(now())
 
+  clinic    Clinic? @relation(fields: [clinicId], references: [id])
   patient   Patient @relation(fields: [patientId], references: [id])
   provider  Staff   @relation(fields: [providerId], references: [id])
   visit     Visit?
   messages  Message[]
+
+  @@index([clinicId])
 }
 
 model Visit {
   id            String   @id @default(cuid())
+  clinicId      String?
   patientId     String
   appointmentId String?  @unique
   providerId    String
@@ -130,6 +169,7 @@ model Visit {
   followUpWeeks Int?
   notes         String?
 
+  clinic       Clinic? @relation(fields: [clinicId], references: [id])
   patient      Patient @relation(fields: [patientId], references: [id])
   provider     Staff   @relation(fields: [providerId], references: [id])
   appointment  Appointment? @relation(fields: [appointmentId], references: [id])
@@ -139,20 +179,27 @@ model Visit {
   referrals    Referral[]
   imagingOrders ImagingOrder[]
   dentalChart  DentalChartEntry[]
+
+  @@index([clinicId])
 }
 
 model Prescription {
   id        String   @id @default(cuid())
+  clinicId  String?
   visitId   String   @unique
   createdAt DateTime @default(now())
   advice    String?
 
-  visit Visit    @relation(fields: [visitId], references: [id])
-  lines RxLine[]
+  clinic Clinic?  @relation(fields: [clinicId], references: [id])
+  visit  Visit    @relation(fields: [visitId], references: [id])
+  lines  RxLine[]
+
+  @@index([clinicId])
 }
 
 model RxLine {
   id             String @id @default(cuid())
+  clinicId       String?
   prescriptionId String
   genericName    String
   brandName      String?
@@ -161,11 +208,15 @@ model RxLine {
   duration       String?
   scheduleFlag   String @default("NONE") // NONE | H | H1
 
+  clinic       Clinic?      @relation(fields: [clinicId], references: [id])
   prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId])
 }
 
 model ImagingStudy {
   id           String   @id @default(cuid())
+  clinicId     String?
   patientId    String
   visitId      String?
   orderId      String?  // F-09: the imaging order this study fulfilled
@@ -183,14 +234,18 @@ model ImagingStudy {
   mas          Int? // tube current-time product (mAs)
   operatorId   String? // radiographer / operator (Staff)
 
+  clinic   Clinic?       @relation(fields: [clinicId], references: [id])
   patient  Patient       @relation(fields: [patientId], references: [id])
   visit    Visit?        @relation(fields: [visitId], references: [id])
   order    ImagingOrder? @relation(fields: [orderId], references: [id])
   operator Staff?        @relation("Operator", fields: [operatorId], references: [id])
+
+  @@index([clinicId])
 }
 
 model ImagingOrder {
   id          String   @id @default(cuid())
+  clinicId    String?
   patientId   String
   visitId     String?
   orderedById String // referring clinician (Staff)
@@ -201,16 +256,19 @@ model ImagingOrder {
   note        String?
   createdAt   DateTime @default(now())
 
+  clinic    Clinic?       @relation(fields: [clinicId], references: [id])
   patient   Patient       @relation(fields: [patientId], references: [id])
   visit     Visit?        @relation(fields: [visitId], references: [id])
   orderedBy Staff         @relation("OrderedBy", fields: [orderedById], references: [id])
   studies   ImagingStudy[]
 
   @@index([status])
+  @@index([clinicId])
 }
 
 model HomeExerciseProgram {
   id          String    @id @default(cuid())
+  clinicId    String?
   patientId   String
   createdById String? // therapist (Staff) who built it
   title       String
@@ -218,15 +276,18 @@ model HomeExerciseProgram {
   createdAt   DateTime  @default(now())
   sharedAt    DateTime?
 
+  clinic    Clinic?       @relation(fields: [clinicId], references: [id])
   patient   Patient       @relation(fields: [patientId], references: [id])
   createdBy Staff?        @relation("HepBy", fields: [createdById], references: [id])
   exercises HepExercise[]
 
   @@index([patientId])
+  @@index([clinicId])
 }
 
 model HepExercise {
   id           String  @id @default(cuid())
+  clinicId     String?
   hepId        String
   name         String
   instructions String?
@@ -235,11 +296,15 @@ model HepExercise {
   frequency    String? // e.g. "Daily", "2x/day"
   sortOrder    Int     @default(0)
 
-  hep HomeExerciseProgram @relation(fields: [hepId], references: [id], onDelete: Cascade)
+  clinic Clinic?             @relation(fields: [clinicId], references: [id])
+  hep    HomeExerciseProgram @relation(fields: [hepId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId])
 }
 
 model PhysioPackage {
   id            String   @id @default(cuid())
+  clinicId      String?
   patientId     String
   name          String
   totalSessions Int
@@ -249,13 +314,17 @@ model PhysioPackage {
   expiryDate    DateTime?
   status        String   @default("ACTIVE") // ACTIVE | COMPLETED | EXPIRED
 
+  clinic      Clinic?          @relation(fields: [clinicId], references: [id])
   patient     Patient          @relation(fields: [patientId], references: [id])
   sessions    PhysioSession[]
   assessments PhysioAssessment[]
+
+  @@index([clinicId])
 }
 
 model PhysioSession {
   id          String   @id @default(cuid())
+  clinicId    String?
   packageId   String
   therapistId String?
   date        DateTime @default(now())
@@ -263,12 +332,16 @@ model PhysioSession {
   painScore   Int?
   note        String?
 
+  clinic    Clinic?       @relation(fields: [clinicId], references: [id])
   package   PhysioPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
   therapist Staff?        @relation("TherapistSessions", fields: [therapistId], references: [id])
+
+  @@index([clinicId])
 }
 
 model PhysioAssessment {
   id          String   @id @default(cuid())
+  clinicId    String?
   patientId   String
   packageId   String?
   therapistId String?
@@ -279,39 +352,50 @@ model PhysioAssessment {
   scaleMax    Int?
   note        String?
 
+  clinic    Clinic?          @relation(fields: [clinicId], references: [id])
   patient   Patient          @relation(fields: [patientId], references: [id])
   package   PhysioPackage?   @relation(fields: [packageId], references: [id])
   therapist Staff?           @relation("TherapistAssessments", fields: [therapistId], references: [id])
   rom       PhysioRomEntry[]
 
   @@index([patientId])
+  @@index([clinicId])
 }
 
 model PhysioRomEntry {
   id           String @id @default(cuid())
+  clinicId     String?
   assessmentId String
   joint        String // e.g. "Right Knee Flexion"
   degrees      Int
 
+  clinic     Clinic?          @relation(fields: [clinicId], references: [id])
   assessment PhysioAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId])
 }
 
 model Invoice {
   id        String   @id @default(cuid())
+  clinicId  String?
   patientId String
   visitId   String?
   date      DateTime @default(now())
   status    String   @default("UNPAID") // PAID | PARTIAL | UNPAID
   notes     String?
 
+  clinic   Clinic?       @relation(fields: [clinicId], references: [id])
   patient  Patient       @relation(fields: [patientId], references: [id])
   visit    Visit?        @relation(fields: [visitId], references: [id])
   lines    InvoiceLine[]
   payments Payment[]
+
+  @@index([clinicId])
 }
 
 model InvoiceLine {
   id          String  @id @default(cuid())
+  clinicId    String?
   invoiceId   String
   itemType    String  // CONSULT | PROCEDURE | PHYSIO | XRAY | PHARMACY | OTHER
   description String
@@ -322,23 +406,31 @@ model InvoiceLine {
   gstRate     Int     @default(0) // percent
   lineTotal   Int
 
+  clinic  Clinic? @relation(fields: [clinicId], references: [id])
   invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId])
 }
 
 model Payment {
   id            String   @id @default(cuid())
+  clinicId      String?
   invoiceId     String
   amount        Int // whole rupees
   mode          String   // CASH | UPI | CARD
   paidAt        DateTime @default(now())
   collectedById String?
 
+  clinic      Clinic? @relation(fields: [clinicId], references: [id])
   invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   collectedBy Staff?  @relation(fields: [collectedById], references: [id])
+
+  @@index([clinicId])
 }
 
 model Message {
   id            String   @id @default(cuid())
+  clinicId      String?
   patientId     String
   appointmentId String?
   channel       String   @default("WHATSAPP") // WHATSAPP | SMS
@@ -349,14 +441,17 @@ model Message {
   createdAt     DateTime @default(now())
   sentAt        DateTime?
 
+  clinic      Clinic?      @relation(fields: [clinicId], references: [id])
   patient     Patient      @relation(fields: [patientId], references: [id])
   appointment Appointment? @relation(fields: [appointmentId], references: [id])
 
   @@index([providerId])
+  @@index([clinicId])
 }
 
 model Referral {
   id              String   @id @default(cuid())
+  clinicId        String?
   patientId       String
   providerId      String // referring clinician (Staff)
   visitId         String? // optional link to the originating visit
@@ -370,16 +465,19 @@ model Referral {
   medications     String? // current relevant medication
   createdAt       DateTime @default(now())
 
+  clinic   Clinic? @relation(fields: [clinicId], references: [id])
   patient  Patient @relation(fields: [patientId], references: [id])
   provider Staff   @relation("ProviderReferrals", fields: [providerId], references: [id])
   visit    Visit?  @relation(fields: [visitId], references: [id])
 
   @@index([patientId])
+  @@index([clinicId])
 }
 
 // Clinic OS — Dental module (F-32). One row per tooth touched during a visit.
 model DentalChartEntry {
   id          String   @id @default(cuid())
+  clinicId    String?
   visitId     String
   toothNumber String // FDI notation, e.g. "16", "36", or "55" (deciduous)
   condition   String? // caries | fractured | missing | restored | ...
@@ -388,7 +486,9 @@ model DentalChartEntry {
   note        String?
   createdAt   DateTime @default(now())
 
-  visit Visit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  clinic Clinic? @relation(fields: [clinicId], references: [id])
+  visit  Visit   @relation(fields: [visitId], references: [id], onDelete: Cascade)
 
   @@index([visitId])
+  @@index([clinicId])
 }
