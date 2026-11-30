@@ -147,7 +147,7 @@ Recommended order optimizes for an **early visible win** (a working Dental demo)
 
 | Phase | Scope | Ships | Effort |
 |---|---|---|---|
-| **P1 · Specialty framework + Dental** | Specialty registry, module-flag system (generalize `pharmacyEnabled`), terminology pack, `Clinic.specialty`; wire nav/routes/forms to it; build the **odontogram + dental catalog**; flip the demo clinic Ortho↔Dental. | **Demoable** Ortho/Dental switch 🦷 | ~4–6 d |
+| **P1 · Specialty framework + Dental** ✅ **DONE 2026-12-01 (PR open)** | Specialty registry, module-flag system (generalize `pharmacyEnabled`), terminology pack, `Clinic.specialty`; wire nav/routes/forms to it; build the **odontogram + dental catalog**; flip the demo clinic Ortho↔Dental. | **Demoable** Ortho/Dental switch 🦷 | ~4–6 d |
 | **P2 · Multi-tenancy foundation** | `clinicId` on all models (additive + backfill to default clinic); ALS + Prisma auto-scoping extension; `Staff.clinicId` + `clinicId` in the JWT; scope every page/action/route; special-case the public `/appt` + cron paths; add the global `@unique(email)`. | Real tenant isolation | ~5–8 d |
 | **P2.5 · Isolation hardening (optional)** | Postgres RLS as DB-level backstop; cross-tenant isolation tests. | DPDP-grade safety | ~2 d |
 | **P3 · Signup & onboarding** | `/signup` (clinic + owner + specialty) → seed starter catalog → sign in; clinic-admin/staff management (absorbs F-23 PR-C); DPDP consent at signup. | True self-serve SaaS | ~3–5 d |

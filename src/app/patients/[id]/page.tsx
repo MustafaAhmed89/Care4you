@@ -24,7 +24,7 @@ export default async function PatientPage({
     prisma.patient.findUnique({
       where: { id: params.id },
       include: {
-        visits: { orderBy: { date: "desc" }, include: { provider: true, prescription: { include: { lines: true } } } },
+        visits: { orderBy: { date: "desc" }, include: { provider: true, prescription: { include: { lines: true } }, dentalChart: true } },
         studies: { orderBy: { studyDate: "desc" } },
         packages: { include: { sessions: { orderBy: { date: "desc" } } }, orderBy: { purchaseDate: "desc" } },
         invoices: { include: { lines: true, payments: true }, orderBy: { date: "desc" } },
@@ -136,6 +136,20 @@ export default async function PatientPage({
                       {v.diagnosis && <p><span className="text-slate-400">Diagnosis:</span> {v.diagnosis}</p>}
                       {v.plan && <p><span className="text-slate-400">Plan:</span> {v.plan}</p>}
                     </div>
+                    {v.dentalChart.length > 0 && (
+                      <div className="mt-3">
+                        <p className="mb-1 text-[11px] font-medium uppercase text-slate-400">Dental chart</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {v.dentalChart.map((d) => (
+                            <span key={d.id} className="rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 text-[11px] text-brand-700">
+                              <span className="font-semibold">{d.toothNumber}</span>
+                              {d.procedure ? ` · ${d.procedure}` : ""}
+                              {d.condition ? ` (${d.condition})` : ""}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     {v.prescription && v.prescription.lines.length > 0 && (
                       <div className="mt-3 overflow-hidden rounded-lg border border-slate-100">
                         <table className="w-full text-xs">
