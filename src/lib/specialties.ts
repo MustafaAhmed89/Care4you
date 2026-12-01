@@ -17,6 +17,7 @@ export type SpecialtyLabels = {
   tagline: string;
   visitNoun: string; // "Consultation" | "Encounter" | "Sitting"
   chiefComplaint: string; // label for Visit.complaint
+  providerTitle: string; // the doctor's professional title on letters (referral letterhead/signature), per specialty
   siteLabel?: string; // Visit.injurySite reused as a generic "site" (ortho: Injury site, derma: Lesion site); undefined = hide
   sideLabel?: string; // Visit.injurySide; undefined = hide
 };
@@ -55,6 +56,7 @@ export const SPECIALTIES: Record<SpecialtyKey, SpecialtyProfile> = {
       tagline: "Orthopaedics • Physiotherapy • Digital X-ray",
       visitNoun: "Consultation",
       chiefComplaint: "Chief complaint",
+      providerTitle: "Orthopaedic Surgeon",
       siteLabel: "Injury site",
       sideLabel: "Side",
     },
@@ -71,6 +73,7 @@ export const SPECIALTIES: Record<SpecialtyKey, SpecialtyProfile> = {
       tagline: "Dentistry • Oral Care • Digital X-ray",
       visitNoun: "Consultation",
       chiefComplaint: "Chief complaint",
+      providerTitle: "Dentist",
       // no injury site/side for dental — the odontogram replaces it
     },
     clinical: { injuryFields: false, odontogram: true },
@@ -85,6 +88,7 @@ export const SPECIALTIES: Record<SpecialtyKey, SpecialtyProfile> = {
       tagline: "Family Medicine • General Practice",
       visitNoun: "Consultation",
       chiefComplaint: "Presenting complaint",
+      providerTitle: "General Physician",
     },
     clinical: { injuryFields: false, odontogram: false },
   },
@@ -97,6 +101,7 @@ export const SPECIALTIES: Record<SpecialtyKey, SpecialtyProfile> = {
       tagline: "Dermatology • Skin & Aesthetics",
       visitNoun: "Consultation",
       chiefComplaint: "Chief complaint",
+      providerTitle: "Dermatologist",
       siteLabel: "Lesion site",
     },
     clinical: { injuryFields: false, odontogram: false },

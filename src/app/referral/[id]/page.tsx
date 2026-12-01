@@ -1,31 +1,27 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
-import { getCurrentClinic } from "@/lib/clinicConfig";
+import { getClinicConfig } from "@/lib/clinicConfig";
 import PrintButton from "@/components/PrintButton";
 import { BackLink } from "@/components/ui";
 import { fmtDate, ageGender } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-const PROVIDER_TITLE: Record<string, string> = {
-  OWNER_DOCTOR: "Orthopaedic Surgeon",
-  PHYSIO: "Physiotherapist",
-};
-
 export default async function ReferralPrintPage({ params }: { params: { id: string } }) {
   await requireResource("referral");
-  const [ref, clinic] = await Promise.all([
+  const [ref, { clinic, profile }] = await Promise.all([
     prisma.referral.findUnique({
       where: { id: params.id },
       include: { patient: true, provider: true },
     }),
-    getCurrentClinic(),
+    getClinicConfig(),
   ]);
   if (!ref) notFound();
   const { patient, provider } = ref;
 
-  const providerTitle = PROVIDER_TITLE[provider.role] || "Consultant";
+  // Specialty-aware title: the clinic's specialty for the doctor, "Physiotherapist" for a physio.
+  const providerTitle = provider.role === "PHYSIO" ? "Physiotherapist" : profile.labels.providerTitle;
   const regNo = provider.nmcRegNo || clinic?.nmcRegNo;
   const salutation = /^dr\.?\b/i.test(ref.referToName.trim()) ? `Dear ${ref.referToName},` : "Dear Colleague,";
 

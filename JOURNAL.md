@@ -323,4 +323,7 @@ npm run reset      # wipe + reload fresh demo data (targets Neon)
 - **Out of scope (noted):** billing/trial, email verification + emailed invites (owner-set temp passwords instead), custom per-clinic subdomains. Minor follow-up: the referral letter's provider title is still ortho-hardcoded ("Orthopaedic Surgeon").
 - **Deploy note:** mark the live demo clinic `isDemo=true` at deploy (already done on the shared DB) so the new reseed recognizes it. The `isDemo` column is pushed (additive, invisible to current prod until this merges).
 
+**2026-12-01 (cont.) — Polish: specialty-aware referral letter title**
+- The referral letter hardcoded the doctor's title as "Orthopaedic Surgeon" — wrong on a Dental / GP / Derma clinic's letterhead (the Phase 3 M3 follow-up). Added `providerTitle` to every specialty profile (`src/lib/specialties.ts`: Orthopaedic Surgeon / Dentist / General Physician / Dermatologist); `/referral/[id]` now uses it via `getClinicConfig()` (physios stay "Physiotherapist"). Build clean (15 routes).
+
 <!-- Add new dated entries above this line as work continues. -->
