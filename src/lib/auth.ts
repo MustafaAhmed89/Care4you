@@ -50,20 +50,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         (token as any).clinicId = (user as any).clinicId ?? null;
         token.name = user.name ?? token.name;
       }
-      // Self-heal sessions whose JWT predates multi-tenancy (no clinicId claim): look it up
-      // from the Staff row so users already logged in when this ships don't hit "no clinic in
-      // context". Only runs while the claim is missing — one indexed PK lookup, then cached.
-      if (!(token as any).clinicId && (token as any).staffId) {
-        try {
-          const s = await prismaBase.staff.findUnique({
-            where: { id: (token as any).staffId },
-            select: { clinicId: true },
-          });
-          (token as any).clinicId = s?.clinicId ?? null;
-        } catch {
-          /* ignore — the tenant resolver stays fail-closed if this can't run */
-        }
-      }
       return token;
     },
     async session({ session, token }) {
