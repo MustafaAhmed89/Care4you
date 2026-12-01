@@ -20,6 +20,15 @@ export function phoneLast10(raw: string | null | undefined): string {
   return normalizePhone(raw ?? "").slice(-10);
 }
 
+// Is this phone already registered to a staff account (any clinic)? Phone is a global login
+// identity, so signup / invite enforce uniqueness in app code (DB UNIQUE deferred, like email).
+export async function phoneTaken(rawPhone: string, exceptId?: string): Promise<boolean> {
+  const last10 = phoneLast10(rawPhone);
+  if (last10.length < 10) return false;
+  const rows = await prismaBase.staff.findMany({ where: { phone: { not: null } }, select: { id: true, phone: true } });
+  return rows.some((s) => s.id !== exceptId && phoneLast10(s.phone) === last10);
+}
+
 function generateCode(): string {
   return crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
 }

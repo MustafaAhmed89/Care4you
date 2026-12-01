@@ -6,6 +6,7 @@ import { runWithClinic } from "@/lib/tenantContext";
 import { ROLES } from "@/lib/constants";
 import { specialtyProfile, SPECIALTY_LABELS, type SpecialtyKey } from "@/lib/specialties";
 import { seedSampleClinic } from "@/lib/sampleSeed";
+import { phoneLast10, phoneTaken } from "@/lib/otp";
 
 // Phase 3 — self-serve signup. PUBLIC (no session yet): a new clinic + its owner account are
 // created on the UNSCOPED base client (there is no clinic in context during signup). Sample
@@ -28,16 +29,19 @@ export async function signUp(formData: FormData): Promise<SignUpResult> {
   const ownerName = String(formData.get("ownerName") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
+  const phone = String(formData.get("phone") || "").trim();
   const specialtyIn = String(formData.get("specialty") || "ORTHO").trim().toUpperCase();
   const specialty = (VALID_SPECIALTIES.includes(specialtyIn as SpecialtyKey) ? specialtyIn : "ORTHO") as SpecialtyKey;
 
   // --- validation ---
-  if (!clinicName || !ownerName || !email || !password) return { ok: false, error: "Please fill in every field." };
+  if (!clinicName || !ownerName || !phone || !email || !password) return { ok: false, error: "Please fill in every field." };
+  if (phoneLast10(phone).length < 10) return { ok: false, error: "Enter a valid phone (WhatsApp) number." };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "Enter a valid email address." };
   if (password.length < 8) return { ok: false, error: "Password must be at least 8 characters." };
 
-  // Email is the global login identity (one email = one clinic). Enforced in app code
-  // (the DB UNIQUE(email) is still deferred). Unscoped lookup — no clinic in context.
+  // Phone + email are both global login identities. Enforce uniqueness in app code (DB UNIQUE
+  // deferred). Unscoped lookups — no clinic in context during signup.
+  if (await phoneTaken(phone)) return { ok: false, error: "That phone number is already registered — try signing in instead." };
   const existing = await prismaBase.staff.findFirst({ where: { email } });
   if (existing) return { ok: false, error: "An account with this email already exists — try signing in instead." };
 
@@ -61,6 +65,7 @@ export async function signUp(formData: FormData): Promise<SignUpResult> {
       name: ownerName,
       role: ROLES.OWNER_DOCTOR,
       email,
+      phone,
       passwordHash,
       isProvider: true,
       active: true,

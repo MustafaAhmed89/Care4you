@@ -14,7 +14,7 @@ const field =
 
 export default function SignupForm() {
   const router = useRouter();
-  const [form, setForm] = useState({ clinicName: "", specialty: "ORTHO", ownerName: "", email: "", password: "" });
+  const [form, setForm] = useState({ clinicName: "", specialty: "ORTHO", ownerName: "", phone: "", email: "", password: "" });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -77,6 +77,11 @@ export default function SignupForm() {
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600">Your name</label>
           <input value={form.ownerName} onChange={set("ownerName")} required placeholder="Dr. …" className={field} />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-slate-600">Phone (WhatsApp)</label>
+          <input type="tel" value={form.phone} onChange={set("phone")} required placeholder="98860 22334" className={field} />
+          <p className="mt-1 text-xs text-slate-400">You'll sign in with a code sent here.</p>
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600">Email</label>

@@ -12,6 +12,7 @@ import { requireRole } from "@/lib/session";
 import { ACTION_ROLES, ALL_ROLES, ROLES } from "@/lib/constants";
 import { specialtyProfile } from "@/lib/specialties";
 import { getCurrentClinic } from "@/lib/clinicConfig";
+import { phoneLast10, phoneTaken } from "@/lib/otp";
 
 function todayRange() {
   const start = new Date();
@@ -683,24 +684,31 @@ export async function setSpecialty(formData: FormData) {
 
 // ---- staff account management (F-23 PR-C) ----
 // All scoped to the signed-in clinic (the scoped `prisma` stamps/filters clinicId), so an owner
-// can only manage their OWN clinic's staff. Email is the global login identity. Passwords are
-// owner-set here (the owner shares the temp password with the staff member).
+// can only manage their OWN clinic's staff. Phone is the primary login (WhatsApp OTP); email +
+// password are an optional non-WhatsApp fallback. Phone + email are global login identities.
 export async function createStaff(formData: FormData): Promise<{ ok: boolean; error?: string }> {
   await requireRole(...ACTION_ROLES.createStaff);
   const name = String(formData.get("name") || "").trim();
   const role = String(formData.get("role") || "").trim();
+  const phone = String(formData.get("phone") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
-  if (!name || !role || !email || !password) return { ok: false, error: "Please fill in every field." };
+  if (!name || !role || !phone) return { ok: false, error: "Name, role and phone are required." };
   if (!ALL_ROLES.includes(role)) return { ok: false, error: "Pick a valid role." };
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "Enter a valid email address." };
-  if (password.length < 8) return { ok: false, error: "Password must be at least 8 characters." };
-  // Global email uniqueness (one email = one login = one clinic). Unscoped check.
-  const existing = await prismaBase.staff.findFirst({ where: { email } });
-  if (existing) return { ok: false, error: "That email is already in use." };
-  const passwordHash = await bcrypt.hash(password, 10);
+  if (phoneLast10(phone).length < 10) return { ok: false, error: "Enter a valid phone (WhatsApp) number." };
+  if (await phoneTaken(phone)) return { ok: false, error: "That phone number is already in use." };
+  // Email + password are optional, but go together (the password login keys on the email).
+  if (email && !password) return { ok: false, error: "Set a password for the email login, or leave both blank." };
+  if (password && !email) return { ok: false, error: "Add an email for the password login, or leave both blank." };
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "Enter a valid email address." };
+  if (password && password.length < 8) return { ok: false, error: "Password must be at least 8 characters." };
+  if (email) {
+    const existing = await prismaBase.staff.findFirst({ where: { email } });
+    if (existing) return { ok: false, error: "That email is already in use." };
+  }
+  const passwordHash = password ? await bcrypt.hash(password, 10) : null;
   const isProvider = role === ROLES.OWNER_DOCTOR || role === ROLES.PHYSIO;
-  await prisma.staff.create({ data: { name, role, email, passwordHash, isProvider, active: true } });
+  await prisma.staff.create({ data: { name, role, phone, email: email || null, passwordHash, isProvider, active: true } });
   revalidatePath("/settings/staff");
   return { ok: true };
 }
