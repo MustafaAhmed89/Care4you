@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { prisma } from "@/lib/db";
+import { prismaBase as prisma } from "@/lib/dbBase";
 
 // Meta WhatsApp webhook.
 //  - GET  : verification handshake (echoes hub.challenge if hub.verify_token matches).

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
 import { seedDemo } from "@/lib/seed";
 
 // Daily auto-reseed so the demo never goes stale. Invoked by the Vercel Cron
@@ -19,7 +18,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   try {
-    const result = await seedDemo(prisma);
+    const result = await seedDemo();
     return NextResponse.json({ ok: true, reseededAt: new Date().toISOString(), ...result });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: String(e?.message ?? e) }, { status: 500 });

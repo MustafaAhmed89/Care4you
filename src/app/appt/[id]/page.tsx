@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { CalendarClock, Check, RotateCcw, XCircle } from "lucide-react";
-import { prisma } from "@/lib/db";
+import { prismaBase as prisma } from "@/lib/dbBase";
 import AppointmentActions from "@/components/AppointmentActions";
 import { fmtDateTime } from "@/lib/format";
 import { SERVICE_LABELS } from "@/lib/constants";

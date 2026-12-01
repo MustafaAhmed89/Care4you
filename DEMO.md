@@ -140,11 +140,12 @@ Each use case: **Scenario** (who/why) · **Demo path** (what to click) · **Talk
 | Owner dashboard (F-22) | 14 | ✅ Live |
 | Data export/backup (F-26) | 15 | ✅ Live |
 | Compliance config + role-based access (F-23) | 16 | ✅ Live — real login + **server-enforced RBAC**: menus, pages AND actions gated by role (PR-A + PR-B). Demo: sign in as Front Desk vs Owner and note the blocked areas |
-| Clinic type + Dental vertical (F-30/31/32) | 17 | 🟡 PR open (Clinic OS Phase 1) — Settings "Clinic type" flips modules/menus/terminology; Dental adds the odontogram + tooth-chart on visits |
+| Clinic type + Dental vertical (F-31/32) | 17 | ✅ Live — Clinic OS Phase 1 (merged #11) — Settings "Clinic type" flips modules/menus/terminology; Dental adds the odontogram + tooth-chart on visits |
+| Multi-tenancy data layer (F-30) | — | 🟡 PR open — Clinic OS Phase 2, **infra only (not a demo click-path)**: each clinic's data is isolated by a fail-closed tenant-scoped DB client, so one deployment can host many clinics. Proven by an automated isolation test |
 
 **Partially built:** real authentication (F-23) — **login + server-enforced RBAC live** (PR-A + PR-B); remaining **PR-C** is the staff-account management UI + owner "View as" quick-switch (enhancements, not blocking).
 
-**In progress — Clinic OS:** multi-tenant + multi-specialty (Dental first). Phase 1 (specialty switch in Settings + the Dental odontogram) is in PR review; Phases 2–3 add multi-tenancy + self-serve signup. See [`CLINIC-OS-PLAN.md`](CLINIC-OS-PLAN.md).
+**In progress — Clinic OS:** multi-tenant + multi-specialty (Dental first). Phase 1 (specialty switch in Settings + the Dental odontogram) **merged (#11)**; Phase 2 (multi-tenancy data layer — tenant-scoped DB, isolation-tested) **in PR review**; Phase 3 adds self-serve signup. See [`CLINIC-OS-PLAN.md`](CLINIC-OS-PLAN.md).
 
 **Not yet built (don't demo):** DPDP consent/audit (F-24), pharmacy module (F-29/30), offline mode, object storage for images.
 
