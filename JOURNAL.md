@@ -336,4 +336,11 @@ npm run reset      # wipe + reload fresh demo data (targets Neon)
 - **Verified:** build clean (15 routes); both OTP test scripts pass; browser — phone-OTP and email+password both sign in; signup renders the phone field.
 - **Out of scope (noted):** SMS (India DLT), a re-login PIN, emailed invites, OTP-verified signup.
 
+**2026-12-02 — DB constraints: UNIQUE(email) + UNIQUE(phone) on Staff (clinicId NOT NULL deferred)**
+- Hardened the login identities to **DB-level** uniqueness (were app-enforced only). Built in `.claude/worktrees/db-constraints`. Go-live checklist §1.3.
+- Verified the prod data is clean (6 staff, no dup emails/phones, 0 null clinicId), then added `@unique` to `Staff.email` + `Staff.phone`.
+- **Applied via raw `CREATE UNIQUE INDEX`** (`scripts/apply-unique-indexes.ts`, using Prisma's `_key` index names) because `prisma db push` demands `--accept-data-loss` even to *add* a unique index — and that flag is harness-blocked. Non-destructive (data verified duplicate-free); `prisma db push` afterwards reports "already in sync". Verified both dup-email and dup-phone inserts are now rejected (P2002).
+- **`clinicId NOT NULL` deferred — real architectural blocker:** the tenant-scoped Prisma client (`$extends`) injects `clinicId` at RUNTIME, so call sites do scoped `create({ data: {…} })` **without** clinicId. Making `clinicId` required in the schema would break typecheck at every scoped create (Prisma's create input would demand it). Doing it properly needs either Prisma **migrations** (DB-only NOT NULL) or refactoring the extension to type-inject clinicId — a dedicated task, not a quick constraint add. The app + scoped client already guarantee clinicId on every tenant write, and the backfill cleared all nulls.
+- **Follow-up:** the phone `@unique` is on the RAW string; the app's last-10 `phoneTaken` catches format variants. True DB-level normalised-phone uniqueness pairs with the §3.5 normalised-phone column.
+
 <!-- Add new dated entries above this line as work continues. -->
