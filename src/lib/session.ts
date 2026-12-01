@@ -1,26 +1,21 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { prismaBase } from "@/lib/dbBase";
+import { getCurrentContext } from "@/lib/currentContext";
 import { roleCan, type ResourceKey } from "@/lib/constants";
 import { getClinicConfig } from "@/lib/clinicConfig";
 
 // F-23 — real session helpers (replaces the demo `oc_role` cookie / role-switcher).
 export type SessionUser = { staffId: string; role: string; name: string; email: string | null; clinicId: string | null };
 
-// Resolve the signed-in user from the DB (cached per request). The Staff row is the source of
-// truth: a session's staffId can be stale (the demo reseed recreates staff with new ids) and
-// its JWT can predate multi-tenancy (no clinicId claim). Validating here means a stale session
-// is treated as logged-out (→ /login) rather than 500-ing a tenant-scoped query downstream.
+// Resolve the signed-in user (cached per request). The Staff row is the source of truth: a
+// session's staffId can be stale (the demo reseed recreates staff with new ids) and its JWT can
+// predate multi-tenancy (no clinicId claim). Validating here means a stale session is treated
+// as logged-out (→ /login) rather than 500-ing a tenant-scoped query downstream. The DB read
+// happens once per request in getCurrentContext(), which loads the staff row AND its clinic
+// together — so this and getClinicConfig() share a single round-trip.
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
-  const session = await auth();
-  const u = session?.user as any;
-  if (!u?.staffId) return null;
-  const staff = await prismaBase.staff.findUnique({
-    where: { id: u.staffId as string },
-    select: { id: true, name: true, email: true, role: true, clinicId: true, active: true },
-  });
-  if (!staff || !staff.active) return null;
+  const { staff } = await getCurrentContext();
+  if (!staff) return null;
   return { staffId: staff.id, role: staff.role, name: staff.name, email: staff.email, clinicId: staff.clinicId };
 });
 
