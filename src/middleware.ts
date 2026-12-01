@@ -7,7 +7,7 @@ import type { NextRequest } from "next/server";
 //     check only (no bcrypt/Prisma here); real role enforcement runs server-side in
 //     src/lib/session.ts. API routes are excluded by the matcher and self-gate
 //     (NextAuth handler, cron Bearer secret, WhatsApp verify token).
-const PUBLIC_PREFIXES = ["/login", "/appt"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/appt"];
 
 function hasSessionCookie(req: NextRequest): boolean {
   // NextAuth v5 cookie names: dev = "authjs.session-token", https = "__Secure-…".

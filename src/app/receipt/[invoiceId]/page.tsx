@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
+import { getCurrentClinic } from "@/lib/clinicConfig";
 import PrintButton from "@/components/PrintButton";
 import { BackLink } from "@/components/ui";
 import { inr, fmtDate, fmtDateTime } from "@/lib/format";
@@ -14,7 +15,7 @@ export default async function ReceiptPage({ params }: { params: { invoiceId: str
       where: { id: params.invoiceId },
       include: { lines: true, payments: true, patient: true },
     }),
-    prisma.clinic.findFirst(),
+    getCurrentClinic(),
   ]);
   if (!inv) notFound();
 

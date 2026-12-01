@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
+import { getCurrentClinic } from "@/lib/clinicConfig";
 import PrintButton from "@/components/PrintButton";
 import { BackLink } from "@/components/ui";
 import { fmtDate, ageGender } from "@/lib/format";
@@ -19,7 +20,7 @@ export default async function ReferralPrintPage({ params }: { params: { id: stri
       where: { id: params.id },
       include: { patient: true, provider: true },
     }),
-    prisma.clinic.findFirst(),
+    getCurrentClinic(),
   ]);
   if (!ref) notFound();
   const { patient, provider } = ref;

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Send } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
+import { getCurrentClinic } from "@/lib/clinicConfig";
 import PrintButton from "@/components/PrintButton";
 import { shareHep } from "@/app/actions";
 import { BackLink, Badge } from "@/components/ui";
@@ -17,7 +18,7 @@ export default async function HepPrintPage({ params }: { params: { id: string } 
       where: { id: params.id },
       include: { patient: true, createdBy: true, exercises: { orderBy: { sortOrder: "asc" } } },
     }),
-    prisma.clinic.findFirst(),
+    getCurrentClinic(),
   ]);
   if (!hep) notFound();
   const { patient } = hep;

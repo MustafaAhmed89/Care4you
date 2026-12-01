@@ -38,6 +38,7 @@ model Clinic {
   kpmeRegNo      String?
   pharmacyEnabled Boolean @default(false)
   specialty      String   @default("ORTHO") // ORTHO | DENTAL | GP | DERMA — drives modules/labels (Clinic OS, see src/lib/specialties.ts)
+  isDemo         Boolean  @default(false) // Phase 3: demo clinic(s). The daily reseed resets ONLY these — never real self-serve signups.
   createdAt      DateTime @default(now())
 
   // Phase 2 — tenant children (every row below belongs to exactly one clinic).

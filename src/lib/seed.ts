@@ -26,28 +26,34 @@ function daysAgo(n: number) {
 }
 
 export async function seedDemo() {
-  // Reset is GLOBAL (wipes every clinic's demo data), so it runs on the unscoped base client —
-  // there is no single clinic in context here. Children first to satisfy FK constraints.
-  await prismaBase.dentalChartEntry.deleteMany();
-  await prismaBase.referral.deleteMany();
-  await prismaBase.homeExerciseProgram.deleteMany();
-  await prismaBase.physioRomEntry.deleteMany();
-  await prismaBase.physioAssessment.deleteMany();
-  await prismaBase.message.deleteMany();
-  await prismaBase.payment.deleteMany();
-  await prismaBase.invoiceLine.deleteMany();
-  await prismaBase.invoice.deleteMany();
-  await prismaBase.physioSession.deleteMany();
-  await prismaBase.physioPackage.deleteMany();
-  await prismaBase.imagingStudy.deleteMany();
-  await prismaBase.imagingOrder.deleteMany();
-  await prismaBase.rxLine.deleteMany();
-  await prismaBase.prescription.deleteMany();
-  await prismaBase.visit.deleteMany();
-  await prismaBase.appointment.deleteMany();
-  await prismaBase.patient.deleteMany();
-  await prismaBase.staff.deleteMany();
-  await prismaBase.clinic.deleteMany();
+  // Reset ONLY the demo clinic(s) — NEVER real self-serve signups (Phase 3). Find existing
+  // demo clinics, wipe each one's tenant data (scoped so it can't touch another clinic), then
+  // the clinic row itself. Children first to satisfy FK constraints.
+  const demoClinics = await prismaBase.clinic.findMany({ where: { isDemo: true }, select: { id: true } });
+  for (const dc of demoClinics) {
+    await runWithClinic(dc.id, async () => {
+      await prisma.dentalChartEntry.deleteMany();
+      await prisma.referral.deleteMany();
+      await prisma.homeExerciseProgram.deleteMany();
+      await prisma.physioRomEntry.deleteMany();
+      await prisma.physioAssessment.deleteMany();
+      await prisma.message.deleteMany();
+      await prisma.payment.deleteMany();
+      await prisma.invoiceLine.deleteMany();
+      await prisma.invoice.deleteMany();
+      await prisma.physioSession.deleteMany();
+      await prisma.physioPackage.deleteMany();
+      await prisma.imagingStudy.deleteMany();
+      await prisma.imagingOrder.deleteMany();
+      await prisma.rxLine.deleteMany();
+      await prisma.prescription.deleteMany();
+      await prisma.visit.deleteMany();
+      await prisma.appointment.deleteMany();
+      await prisma.patient.deleteMany();
+      await prisma.staff.deleteMany();
+    });
+    await prismaBase.clinic.delete({ where: { id: dc.id } });
+  }
 
   // The tenant root — created unscoped. Everything after runs inside runWithClinic(clinic.id),
   // where the scoped `prisma` stamps this clinicId onto every tenant row automatically.
@@ -67,6 +73,7 @@ export async function seedDemo() {
       aerbRenewal: fromZonedTime(new Date(nowZoned().getFullYear() + 1, 3, 30, 12, 0, 0, 0), TZ),
       kpmeRegNo: "KPME/BBMP/2015/7788",
       pharmacyEnabled: false,
+      isDemo: true,
     },
   });
 

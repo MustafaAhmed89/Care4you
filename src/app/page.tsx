@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Play, Check, Ban, FileText, Bell, Eye } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
+import { getClinicConfig } from "@/lib/clinicConfig";
 import { updateApptStatus, sendMessage, markRequestHandled } from "@/app/actions";
 import { PageHeader, StatCard, Card, CardHeader, Badge, Avatar, EmptyState } from "@/components/ui";
 import RegisterWalkInForm from "@/components/RegisterWalkInForm";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function QueuePage() {
   await requireResource("queue");
+  const { profile } = await getClinicConfig();
   const { start, end } = todayRange();
 
   const [providers, appts, payments, requests] = await Promise.all([
@@ -107,7 +109,7 @@ export default async function QueuePage() {
                 <div>
                   <p className="text-sm font-semibold text-slate-800">{provider.name}</p>
                   <p className="text-xs text-slate-500">
-                    {provider.role === "OWNER_DOCTOR" ? "Orthopaedics" : "Physiotherapy"} ·{" "}
+                    {provider.role === "PHYSIO" ? "Physiotherapy" : profile.label} ·{" "}
                     {rows.filter((r) => ["CHECKED_IN", "IN_PROGRESS", "BOOKED", "CONFIRMED"].includes(r.status)).length}{" "}
                     in queue
                   </p>

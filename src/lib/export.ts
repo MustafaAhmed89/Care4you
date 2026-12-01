@@ -1,5 +1,6 @@
 import { formatInTimeZone } from "date-fns-tz";
 import { prisma } from "./db";
+import { getCurrentClinic } from "./clinicConfig";
 import { CLINIC_TZ } from "./day";
 
 // Data export / backup (F-26). Dates rendered in the clinic timezone (IST) for CSV,
@@ -147,7 +148,7 @@ export async function getFullBackup() {
     messages,
     referrals,
   ] = await Promise.all([
-    prisma.clinic.findFirst(),
+    getCurrentClinic(),
     prisma.staff.findMany(),
     prisma.patient.findMany(),
     prisma.appointment.findMany(),

@@ -26,11 +26,13 @@ const BANNER: Record<string, { cls: string; icon: JSX.Element; text: string }> =
 };
 
 export default async function AppointmentManagePage({ params }: { params: { id: string } }) {
-  const [appt, clinic] = await Promise.all([
-    prisma.appointment.findUnique({ where: { id: params.id }, include: { patient: true, provider: true } }),
-    prisma.clinic.findFirst(),
-  ]);
+  // Public page (prisma here is the unscoped base client). Resolve THIS appointment's own
+  // clinic for the letterhead — never an arbitrary one once there are several clinics.
+  const appt = await prisma.appointment.findUnique({ where: { id: params.id }, include: { patient: true, provider: true } });
   if (!appt) notFound();
+  const clinic = appt.clinicId
+    ? await prisma.clinic.findUnique({ where: { id: appt.clinicId } })
+    : await prisma.clinic.findFirst();
 
   const readOnly = ["CHECKED_IN", "IN_PROGRESS", "COMPLETED"].includes(appt.status);
   const banner = appt.patientResponse ? BANNER[appt.patientResponse] : null;

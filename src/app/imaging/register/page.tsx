@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
+import { getCurrentClinic } from "@/lib/clinicConfig";
 import PrintButton from "@/components/PrintButton";
 import { BackLink } from "@/components/ui";
 import { fmtDate, ageGender } from "@/lib/format";
@@ -15,7 +16,7 @@ function sideLabel(side?: string | null) {
 export default async function AerbRegisterPage() {
   await requireResource("imaging");
   const [clinic, studies] = await Promise.all([
-    prisma.clinic.findFirst(),
+    getCurrentClinic(),
     prisma.imagingStudy.findMany({
       include: { patient: true, operator: true, order: { include: { orderedBy: true } } },
       orderBy: { studyDate: "desc" },
