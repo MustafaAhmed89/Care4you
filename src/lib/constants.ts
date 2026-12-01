@@ -273,6 +273,10 @@ export const ACTION_ROLES = {
   markRequestHandled: [R.OWNER_DOCTOR, R.FRONT_DESK, R.ADMIN],
   updateClinic: [R.OWNER_DOCTOR, R.ADMIN],
   setSpecialty: [R.OWNER_DOCTOR, R.ADMIN],
+  // F-23 PR-C — staff account management (Phase 3).
+  createStaff: [R.OWNER_DOCTOR, R.ADMIN],
+  setStaffActive: [R.OWNER_DOCTOR, R.ADMIN],
+  resetStaffPassword: [R.OWNER_DOCTOR, R.ADMIN],
 } satisfies Record<string, string[]>;
 
 const NAV_KEYS: NavKey[] = ["queue", "patients", "physio", "imaging", "billing", "messages", "reports", "settings"];

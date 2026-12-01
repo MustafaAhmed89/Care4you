@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
-import { Download, Database } from "lucide-react";
+import Link from "next/link";
+import { Download, Database, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
+import { getCurrentClinic } from "@/lib/clinicConfig";
 import { updateClinic } from "@/app/actions";
 import { PageHeader, Card, CardHeader } from "@/components/ui";
 import SpecialtySwitcher from "@/components/SpecialtySwitcher";
@@ -22,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   await requireResource("settings");
-  const clinic = await prisma.clinic.findFirst();
+  const clinic = await getCurrentClinic();
   if (!clinic) notFound();
 
   return (
@@ -36,6 +38,15 @@ export default async function SettingsPage() {
           <p className="mt-2 text-[11px] text-slate-400">
             Re-skins the app — e.g. Dental hides Physiotherapy &amp; HEP and (soon) shows the tooth chart.
           </p>
+        </div>
+      </Card>
+
+      <Card className="mb-5">
+        <CardHeader title="Staff & access" subtitle="Invite team members and manage their roles & passwords" />
+        <div className="p-5">
+          <Link href="/settings/staff" className="btn-primary">
+            <Users size={16} /> Manage staff
+          </Link>
         </div>
       </Card>
 

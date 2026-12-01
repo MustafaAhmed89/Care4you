@@ -141,11 +141,12 @@ Each use case: **Scenario** (who/why) · **Demo path** (what to click) · **Talk
 | Data export/backup (F-26) | 15 | ✅ Live |
 | Compliance config + role-based access (F-23) | 16 | ✅ Live — real login + **server-enforced RBAC**: menus, pages AND actions gated by role (PR-A + PR-B). Demo: sign in as Front Desk vs Owner and note the blocked areas |
 | Clinic type + Dental vertical (F-31/32) | 17 | ✅ Live — Clinic OS Phase 1 (merged #11) — Settings "Clinic type" flips modules/menus/terminology; Dental adds the odontogram + tooth-chart on visits |
-| Multi-tenancy data layer (F-30) | — | 🟡 PR open — Clinic OS Phase 2, **infra only (not a demo click-path)**: each clinic's data is isolated by a fail-closed tenant-scoped DB client, so one deployment can host many clinics. Proven by an automated isolation test |
+| Multi-tenancy data layer (F-30) | — | ✅ Live (merged #13 + #15) — each clinic's data is isolated by a fail-closed tenant-scoped DB client; one deployment hosts many clinics (automated isolation test) |
+| Self-serve signup + staff mgmt (F-33 / F-23 PR-C) | — | 🟡 PR open — Clinic OS Phase 3: a new clinic signs up at `/signup` (clinic + owner + sample data → straight into a working, specialty-configured dashboard); the owner then manages staff in **Settings → Staff & access** (add, activate/deactivate, reset password) |
 
-**Partially built:** real authentication (F-23) — **login + server-enforced RBAC live** (PR-A + PR-B); remaining **PR-C** is the staff-account management UI + owner "View as" quick-switch (enhancements, not blocking).
+**Real authentication (F-23):** login + server-enforced RBAC (PR-A + PR-B) **and** owner-managed staff accounts (PR-C — add / activate / deactivate / reset password, shipped in Clinic OS Phase 3) are all live. Remaining nicety: an owner "View as" quick-switch.
 
-**In progress — Clinic OS:** multi-tenant + multi-specialty (Dental first). Phase 1 (specialty switch in Settings + the Dental odontogram) **merged (#11)**; Phase 2 (multi-tenancy data layer — tenant-scoped DB, isolation-tested) **in PR review**; Phase 3 adds self-serve signup. See [`CLINIC-OS-PLAN.md`](CLINIC-OS-PLAN.md).
+**Clinic OS — multi-tenant + multi-specialty (Dental first):** Phase 1 (specialty switch + Dental odontogram) **merged #11**; Phase 2 (tenant-scoped DB) **merged #13 + hotfix #15**; Phase 3 (self-serve signup + staff management) **in PR review**. A new clinic can now sign up at `/signup` and run itself. See [`CLINIC-OS-PLAN.md`](CLINIC-OS-PLAN.md).
 
 **Not yet built (don't demo):** DPDP consent/audit (F-24), pharmacy module (F-29/30), offline mode, object storage for images.
 

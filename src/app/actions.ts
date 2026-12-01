@@ -7,9 +7,11 @@ import { redirect } from "next/navigation";
 import { formatInTimeZone } from "date-fns-tz";
 import { CLINIC_TZ } from "@/lib/day";
 import { buildMessage, getProvider, type MessageType } from "@/lib/messaging";
+import bcrypt from "bcryptjs";
 import { requireRole } from "@/lib/session";
-import { ACTION_ROLES } from "@/lib/constants";
+import { ACTION_ROLES, ALL_ROLES, ROLES } from "@/lib/constants";
 import { specialtyProfile } from "@/lib/specialties";
+import { getCurrentClinic } from "@/lib/clinicConfig";
 
 function todayRange() {
   const start = new Date();
@@ -20,7 +22,8 @@ function todayRange() {
 }
 
 async function getClinic() {
-  return prisma.clinic.findFirst();
+  // The signed-in clinic (not an arbitrary one). Safe for multi-clinic.
+  return getCurrentClinic();
 }
 
 // Public base URL for patient-facing links (F-03 reschedule/cancel). Override with
@@ -667,7 +670,7 @@ export async function updateClinic(formData: FormData) {
 export async function setSpecialty(formData: FormData) {
   await requireRole(...ACTION_ROLES.setSpecialty);
   const key = String(formData.get("specialty") || "ORTHO");
-  const clinic = await prisma.clinic.findFirst();
+  const clinic = await getCurrentClinic();
   if (!clinic) return;
   const profile = specialtyProfile(key);
   await prisma.clinic.update({
@@ -676,4 +679,53 @@ export async function setSpecialty(formData: FormData) {
   });
   revalidatePath("/", "layout");
   revalidatePath("/settings");
+}
+
+// ---- staff account management (F-23 PR-C) ----
+// All scoped to the signed-in clinic (the scoped `prisma` stamps/filters clinicId), so an owner
+// can only manage their OWN clinic's staff. Email is the global login identity. Passwords are
+// owner-set here (the owner shares the temp password with the staff member).
+export async function createStaff(formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  await requireRole(...ACTION_ROLES.createStaff);
+  const name = String(formData.get("name") || "").trim();
+  const role = String(formData.get("role") || "").trim();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const password = String(formData.get("password") || "");
+  if (!name || !role || !email || !password) return { ok: false, error: "Please fill in every field." };
+  if (!ALL_ROLES.includes(role)) return { ok: false, error: "Pick a valid role." };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "Enter a valid email address." };
+  if (password.length < 8) return { ok: false, error: "Password must be at least 8 characters." };
+  // Global email uniqueness (one email = one login = one clinic). Unscoped check.
+  const existing = await prismaBase.staff.findFirst({ where: { email } });
+  if (existing) return { ok: false, error: "That email is already in use." };
+  const passwordHash = await bcrypt.hash(password, 10);
+  const isProvider = role === ROLES.OWNER_DOCTOR || role === ROLES.PHYSIO;
+  await prisma.staff.create({ data: { name, role, email, passwordHash, isProvider, active: true } });
+  revalidatePath("/settings/staff");
+  return { ok: true };
+}
+
+export async function setStaffActive(formData: FormData) {
+  const u = await requireRole(...ACTION_ROLES.setStaffActive);
+  const id = String(formData.get("id") || "");
+  const active = String(formData.get("active") || "") === "true";
+  if (!id) return;
+  if (!active && id === u.staffId) return; // never let an owner deactivate (lock out) themselves
+  // Scoped updateMany — the extension adds clinicId, so this can only touch THIS clinic's staff
+  // (affects 0 rows for any other clinic's id, rather than throwing).
+  await prisma.staff.updateMany({ where: { id }, data: { active } });
+  revalidatePath("/settings/staff");
+}
+
+export async function resetStaffPassword(formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  await requireRole(...ACTION_ROLES.resetStaffPassword);
+  const id = String(formData.get("id") || "");
+  const password = String(formData.get("password") || "");
+  if (!id) return { ok: false, error: "Missing staff." };
+  if (password.length < 8) return { ok: false, error: "Password must be at least 8 characters." };
+  const passwordHash = await bcrypt.hash(password, 10);
+  const res = await prisma.staff.updateMany({ where: { id }, data: { passwordHash } });
+  if (res.count === 0) return { ok: false, error: "Staff not found in this clinic." };
+  revalidatePath("/settings/staff");
+  return { ok: true };
 }

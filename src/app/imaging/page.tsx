@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Share2, ScanLine, ShieldCheck, X } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
+import { getCurrentClinic } from "@/lib/clinicConfig";
 import { shareStudy, cancelImagingOrder } from "@/app/actions";
 import { PageHeader, Card, CardHeader, Badge, StatCard, EmptyState } from "@/components/ui";
 import NewImagingOrderForm from "@/components/NewImagingOrderForm";
@@ -18,7 +19,7 @@ function sideLabel(side?: string | null) {
 export default async function ImagingPage() {
   await requireResource("imaging");
   const [clinic, orders, studies, patients, providers, staff] = await Promise.all([
-    prisma.clinic.findFirst(),
+    getCurrentClinic(),
     prisma.imagingOrder.findMany({
       where: { status: "ORDERED" },
       include: { patient: true, orderedBy: true },

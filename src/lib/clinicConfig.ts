@@ -29,6 +29,13 @@ export const getClinicConfig = cache(async (): Promise<ClinicConfig> => {
   return { clinic, profile, enabledModules };
 });
 
+// The signed-in clinic, resolved from the session. Use this instead of prisma.clinic.findFirst()
+// on authenticated pages/actions — once there are several clinics, findFirst returns an
+// ARBITRARY one (wrong letterhead on a print page, or editing the wrong clinic).
+export async function getCurrentClinic() {
+  return (await getClinicConfig()).clinic;
+}
+
 export async function moduleIsEnabled(m: ModuleKey): Promise<boolean> {
   const { enabledModules } = await getClinicConfig();
   return enabledModules.includes(m);
