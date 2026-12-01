@@ -22,7 +22,8 @@ export type MessageType =
   | "REMINDER_2H"
   | "REPORT_SHARE"
   | "RECALL"
-  | "DUES";
+  | "DUES"
+  | "OTP";
 
 export interface TemplateContext {
   patientName: string;
@@ -33,6 +34,7 @@ export interface TemplateContext {
   tokenNo?: number | null;
   detail?: string;
   manageUrl?: string; // F-03: one-tap reschedule/cancel link for appointment messages
+  code?: string; // phone-OTP login code (staff/owner sign-in)
 }
 
 // Human-readable body — used for the outbox log, the in-app preview, and mock sends.
@@ -62,6 +64,8 @@ export function buildBody(type: MessageType, c: TemplateContext): string {
       return `Hello ${c.patientName}, a gentle reminder of an outstanding balance of ${
         c.detail || ""
       } at ${clinic}. You can pay by UPI at the clinic. Thank you. — ${clinic}`;
+    case "OTP":
+      return `${c.code ?? ""} is your ${clinic} login code. It expires in 10 minutes. Do not share it with anyone.`;
     default:
       return `Message from ${clinic}.`;
   }
@@ -110,6 +114,8 @@ export function buildMessage(type: MessageType, c: TemplateContext): OutboundMes
       return t(tpl("WA_TPL_RECALL", "followup_recall"), lang, [name, dr, clinic]);
     case "DUES":
       return t(tpl("WA_TPL_DUES", "payment_reminder"), lang, [name, detail, clinic]);
+    case "OTP":
+      return t(tpl("WA_TPL_OTP", "login_code"), lang, [ne(c.code), clinic]);
     default:
       return t("appt_confirmation", lang, [name, dr, clinic, when, token, manage]);
   }

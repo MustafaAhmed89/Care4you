@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prismaBase } from "@/lib/dbBase";
+import { verifyOtpForPhone } from "@/lib/otp";
 
 // F-23 — real authentication. Email + password verified against the Staff table;
 // identity/role travel in a JWT session cookie (no DB session table needed).
@@ -39,6 +40,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         return { id: staff.id, name: staff.name, email: staff.email, role: staff.role, clinicId: staff.clinicId };
+      },
+    }),
+    // Phone-OTP login (passwordless). Verifies a code sent over WhatsApp and returns the SAME
+    // user shape as the password provider, so the jwt/session callbacks below are unchanged.
+    Credentials({
+      id: "otp",
+      credentials: { phone: {}, code: {} },
+      authorize: async (creds) => {
+        const user = await verifyOtpForPhone(String(creds?.phone || ""), String(creds?.code || ""));
+        if (!user) return null;
+        return { id: user.id, name: user.name, email: user.email, role: user.role, clinicId: user.clinicId };
       },
     }),
   ],

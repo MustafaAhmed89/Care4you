@@ -12,7 +12,7 @@ export default async function StaffPage() {
   const user = await getCurrentUser();
   const staff = await prisma.staff.findMany({
     orderBy: [{ active: "desc" }, { role: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, role: true, email: true, active: true },
+    select: { id: true, name: true, role: true, phone: true, email: true, active: true },
   });
 
   return (
