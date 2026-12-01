@@ -31,6 +31,8 @@ If you name templates differently, set the `WA_TPL_*` env overrides (see `.env.e
 
 > **F-03 reschedule/cancel link:** the **last** parameter of the three appointment templates is a one-tap link to the patient's login-free self-service page (`/appt/<id>`), where they can **confirm, reschedule or cancel**. Its base URL comes from `APP_BASE_URL` (defaults to the production domain — see §3). If you'd rather, make it a **URL button** on the template instead of a body parameter and drop that last body param.
 
+> **Phone-OTP login (`login_code`):** staff/owner sign-in codes use a **separate** template, best created in the **Authentication** category (it renders a copy-code button and is allowed as a business-initiated message). Name it `login_code` (or set `WA_TPL_OTP`), with the **code** as `{{1}}` and the **clinic name** as `{{2}}` — e.g. `{{1}} is your {{2}} login code. It expires in 10 minutes. Do not share it.` In the demo (mock provider) no code is actually sent — the login screen shows it on-screen instead.
+
 ## 3. Set env vars
 
 Local `.env` and **Vercel → Settings → Environment Variables (Production)**:

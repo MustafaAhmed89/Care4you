@@ -144,7 +144,7 @@ Each use case: **Scenario** (who/why) · **Demo path** (what to click) · **Talk
 | Multi-tenancy data layer (F-30) | — | ✅ Live (merged #13 + #15) — each clinic's data is isolated by a fail-closed tenant-scoped DB client; one deployment hosts many clinics (automated isolation test) |
 | Self-serve signup + staff mgmt (F-33 / F-23 PR-C) | — | 🟡 PR open — Clinic OS Phase 3: a new clinic signs up at `/signup` (clinic + owner + sample data → straight into a working, specialty-configured dashboard); the owner then manages staff in **Settings → Staff & access** (add, activate/deactivate, reset password) |
 
-**Real authentication (F-23):** login + server-enforced RBAC (PR-A + PR-B) **and** owner-managed staff accounts (PR-C — add / activate / deactivate / reset password, shipped in Clinic OS Phase 3) are all live. Remaining nicety: an owner "View as" quick-switch.
+**Real authentication (F-23):** login + server-enforced RBAC (PR-A + PR-B) **and** owner-managed staff accounts (PR-C — add / activate / deactivate / reset password, shipped in Clinic OS Phase 3) are all live. **Phone-OTP login over WhatsApp** — staff *and* the owner sign in with a phone + a one-time code, no email required (email + password stay as a fallback) — is **in PR**. _Demo it:_ at `/login` type a staff phone (e.g. Priya's `9886022334`) → the demo shows the code on screen → enter it. Remaining nicety: an owner "View as" quick-switch.
 
 **Clinic OS — multi-tenant + multi-specialty (Dental first):** Phase 1 (specialty switch + Dental odontogram) **merged #11**; Phase 2 (tenant-scoped DB) **merged #13 + hotfix #15**; Phase 3 (self-serve signup + staff management) **in PR review**. A new clinic can now sign up at `/signup` and run itself. See [`CLINIC-OS-PLAN.md`](CLINIC-OS-PLAN.md).
 

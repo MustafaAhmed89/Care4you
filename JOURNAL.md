@@ -36,7 +36,7 @@ npm run reset      # wipe + reload fresh demo data (targets Neon)
 | Database | ✅ Neon Postgres (project *Care4you*, `production` branch), tables + demo data |
 | Deployment | ✅ Live on Vercel, public URL, auto-deploy from GitHub `main` |
 | WhatsApp | 🟡 Mock provider (real BSP not wired) |
-| Auth | ✅ Real login + server-side RBAC (F-23 PR-A/B merged); staff-admin UI (PR-C) pending |
+| Auth | ✅ Real login + server-side RBAC + owner-managed staff; **phone-OTP login over WhatsApp** (staff + owner, no email needed) in PR |
 | Multi-tenancy / SaaS | ✅ Live — tenant-scoped data layer + **self-serve signup** (new clinic + owner + sample data) + owner-managed staff; one deployment hosts many clinics |
 | Pharmacy module | ⛔ Deferred (off by default) |
 
@@ -325,5 +325,15 @@ npm run reset      # wipe + reload fresh demo data (targets Neon)
 
 **2026-12-01 (cont.) — Polish: specialty-aware referral letter title**
 - The referral letter hardcoded the doctor's title as "Orthopaedic Surgeon" — wrong on a Dental / GP / Derma clinic's letterhead (the Phase 3 M3 follow-up). Added `providerTitle` to every specialty profile (`src/lib/specialties.ts`: Orthopaedic Surgeon / Dentist / General Physician / Dermatologist); `/referral/[id]` now uses it via `getClinicConfig()` (physios stay "Physiotherapist"). Build clean (15 routes).
+
+**2026-12-01 (cont.) — Phone-OTP login over WhatsApp (staff + owner, passwordless)**
+- Built in `.claude/worktrees/phone-otp-auth` off `main` (post-#17). Clinic staff (and the owner) can sign in with their phone + a one-time WhatsApp code instead of needing an email — a better fit for front-desk / physio / pharmacist staff, and it reuses the WhatsApp-first sender. Email + password stays as a fallback. Plan: [`PHONE-OTP-AUTH-PLAN.md`](PHONE-OTP-AUTH-PLAN.md).
+- **M1 — OTP core:** additive `Staff` OTP columns (`otpHash`/`otpExpiresAt`/`otpAttempts`/`otpLastSentAt`); `src/lib/otp.ts` — `createOtpForPhone` + `verifyOtpForPhone` (6-digit, hashed, single-use, 10-min expiry, 5-attempt lockout, 30s resend cooldown, generic reply for unknown numbers = no enumeration; demo surfaces the code as `devCode`). An `OTP` message type reuses the WhatsApp provider. A second Auth.js Credentials provider `"otp"` ({phone, code}) returns the SAME user shape as email+password, so JWT / session / RBAC / tenant-scoping are untouched. `scripts/test-otp.ts` 7/7.
+- **M2 — two-step login:** `LoginForm` → one "phone or email" field; a phone gets a WhatsApp OTP (6-digit entry; demo code shown inline), an email uses the password field. Verified both paths sign in.
+- **M3 — signup + invite phone:** signup gains a required owner phone (+ global phone uniqueness via `phoneTaken()`); `createStaff` + `StaffManager` are phone-first — phone required, email + password an OPTIONAL non-WhatsApp fallback. A phone-only staffer logs in purely by OTP. `scripts/test-otp-m3.ts` 5/5.
+- **Phone matching:** normalise to the last 10 digits so stored formats ("+91 98861 20001") and typed inputs ("9886022334") line up (scale note: store + index a normalised phone).
+- **Real sends (go-live):** need a Meta **authentication-category** template carrying the code — see `WHATSAPP.md` (`login_code`). Mock/demo doesn't deliver; the code shows on screen.
+- **Verified:** build clean (15 routes); both OTP test scripts pass; browser — phone-OTP and email+password both sign in; signup renders the phone field.
+- **Out of scope (noted):** SMS (India DLT), a re-login PIN, emailed invites, OTP-verified signup.
 
 <!-- Add new dated entries above this line as work continues. -->
