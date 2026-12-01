@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { DEMO_LOGINS, DEMO_PASSWORD, PRODUCT_NAME, PRODUCT_TAGLINE, PRODUCT_INITIALS } from "@/lib/constants";
 
@@ -102,6 +103,13 @@ export default function LoginForm() {
           </div>
         </div>
       )}
+
+      <p className="mt-4 text-center text-xs text-slate-500">
+        New clinic?{" "}
+        <Link href="/signup" className="font-medium text-brand-700 hover:underline">
+          Create an account
+        </Link>
+      </p>
     </div>
   );
 }

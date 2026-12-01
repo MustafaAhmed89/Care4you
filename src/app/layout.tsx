@@ -18,8 +18,8 @@ export const dynamic = "force-dynamic";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = headers().get("x-pathname") || "";
 
-  // Patient-facing (/appt/*) and the sign-in page render bare — no staff shell.
-  if (pathname.startsWith("/appt") || pathname.startsWith("/login")) {
+  // Patient-facing (/appt/*) and the sign-in / signup pages render bare — no staff shell.
+  if (pathname.startsWith("/appt") || pathname.startsWith("/login") || pathname.startsWith("/signup")) {
     return (
       <html lang="en">
         <body>
