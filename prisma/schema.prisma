@@ -70,16 +70,16 @@ model Staff {
   name      String
   role      String // OWNER_DOCTOR | FRONT_DESK | PHYSIO | PHARMACIST | ADMIN
   nmcRegNo  String?
-  phone     String?
+  phone     String?  @unique
   active    Boolean  @default(true)
   isProvider Boolean @default(false) // shows in queue/booking (doctor + physios)
   createdAt DateTime @default(now())
 
-  // F-23 real auth (additive; nullable so existing rows are valid until seeded/invited).
-  // Email uniqueness is enforced in app code for now; the DB-level UNIQUE(email) index is
-  // deferred because adding it needs `prisma db push --accept-data-loss` (safe here — a
-  // brand-new all-NULL column — but held for the owner to apply). See F23-REAL-AUTH-PLAN §4.
-  email        String?
+  // F-23 real auth. email + phone are the login identities — now DB-level @unique (nullable, so
+  // staff without one are fine; non-null values must be unique). Added after verifying existing
+  // data is duplicate-free. App-level checks (signup / invite) still guard uniqueness too.
+  // NOTE: phone @unique is on the RAW string; normalised-phone uniqueness is a follow-up (§3.5).
+  email        String?  @unique
   passwordHash String?
   lastLoginAt  DateTime?
 
