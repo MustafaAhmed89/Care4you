@@ -4,6 +4,7 @@ import { DEMO_PASSWORD } from "./constants";
 import { prismaBase } from "./dbBase";
 import { prisma } from "./db";
 import { runWithClinic } from "./tenantContext";
+import { seedDentalDemo } from "./dentalSeed";
 
 // Shared demo seed. Used by the CLI (prisma/seed.ts) and the /api/reseed cron.
 // Times are anchored to the clinic's timezone (IST) so the seeded "today" matches
@@ -79,7 +80,7 @@ export async function seedDemo() {
 
   // Everything below is tenant data for THIS clinic. runWithClinic puts clinic.id in async
   // context, so the scoped `prisma` auto-filters every read and stamps clinicId on every write.
-  return runWithClinic(clinic.id, async () => {
+  const orthoCounts = await runWithClinic(clinic.id, async () => {
   // F-23: all demo staff share one demo password (hashed). One account per role so the
   // /login quick-fill can demonstrate role-based access. Real clinics set
   // NEXT_PUBLIC_DEMO_MODE="false" and manage their own accounts.
@@ -349,4 +350,14 @@ export async function seedDemo() {
   const apptCount = await prisma.appointment.count();
   return { patients: patientCount, appointments: apptCount };
   });
+
+  // Clinic OS multi-specialty — a SECOND demo clinic: a DENTAL practice. isDemo=true, so the
+  // reset loop above wipes + recreates it nightly alongside the ortho one. Branded via env
+  // (neutral defaults in code, since this repo is public) so the live demo can carry a real
+  // prospect's name without committing it. See src/lib/dentalSeed.ts.
+  const dentalCounts = await seedDentalDemo();
+  return {
+    patients: orthoCounts.patients + dentalCounts.patients,
+    appointments: orthoCounts.appointments + dentalCounts.appointments,
+  };
 }

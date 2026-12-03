@@ -5,11 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { requestOtp } from "@/app/login/actions";
-import { DEMO_LOGINS, DEMO_PASSWORD, PRODUCT_NAME, PRODUCT_TAGLINE, PRODUCT_INITIALS } from "@/lib/constants";
+import { DEMO_LOGINS, DEMO_LOGINS_DENTAL, DEMO_PASSWORD, PRODUCT_NAME, PRODUCT_TAGLINE, PRODUCT_INITIALS } from "@/lib/constants";
 
 const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
 const field = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none";
 const btn = "w-full rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60";
+const demoPill = "rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 hover:border-brand-400 hover:text-brand-700";
+const demoGroupLabel = "mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400";
 
 type Step = "identifier" | "password" | "otp";
 
@@ -187,14 +189,18 @@ export default function LoginForm() {
       {DEMO_MODE && step === "identifier" && (
         <div className="mt-5 border-t border-slate-100 pt-4">
           <p className="mb-2 text-xs font-medium text-slate-500">Demo logins — click to fill, then Sign in</p>
+          <p className={demoGroupLabel}>Ortho + Physio clinic</p>
           <div className="flex flex-wrap gap-2">
             {DEMO_LOGINS.map((d) => (
-              <button
-                key={d.email}
-                type="button"
-                onClick={() => fillDemo(d.email)}
-                className="rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 hover:border-brand-400 hover:text-brand-700"
-              >
+              <button key={d.email} type="button" onClick={() => fillDemo(d.email)} className={demoPill}>
+                {d.label}
+              </button>
+            ))}
+          </div>
+          <p className={`${demoGroupLabel} mt-3`}>Dental clinic</p>
+          <div className="flex flex-wrap gap-2">
+            {DEMO_LOGINS_DENTAL.map((d) => (
+              <button key={d.email} type="button" onClick={() => fillDemo(d.email)} className={demoPill}>
                 {d.label}
               </button>
             ))}

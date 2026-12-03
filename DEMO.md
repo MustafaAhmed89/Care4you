@@ -3,7 +3,7 @@
 > **Living document.** Every demoable use case, the exact click-path, and the sales talking point.
 > **Keep this current:** whenever a feature is built or changed, add/refresh its use case here (same discipline as `JOURNAL.md`). See [§ Maintaining this doc](#maintaining-this-doc).
 >
-> **Status:** DRAFT · **Maintainer:** Mustafa Ahmed · **Last updated:** 2026-12-01
+> **Status:** DRAFT · **Maintainer:** Mustafa Ahmed · **Last updated:** 2026-12-04
 
 ---
 
@@ -31,6 +31,26 @@
 4. **X-ray** → capture an order → open the **AERB register** (Use cases 10, 11).
 5. **Billing** day-end + **Reports** dashboard (Use cases 6, 14).
 6. **Settings → Export** — "your data is always yours" (Use case 15). Close on the ROI sheet.
+
+### Dental clinic demo (Clinic OS multi-specialty) — our first go-to-market vertical
+A **second fully-seeded demo tenant** ships alongside the ortho one: a **dental practice** (odontogram,
+dental X-ray + AERB, 6-month recalls, treatment-plan billing; physio/HEP off). It's branded via env
+(neutral default *"BrightSmile Dental Care"*) so the **same demo can carry a real prospect's name** —
+see **[`DENTAL-DEMO.md`](DENTAL-DEMO.md)** for the full dentist pitch runbook ("protect & scale your
+reputation"), pre-demo branding steps, and the 7-minute script.
+
+- **Sign in:** `/login` → the demo-login chips are grouped by clinic — **Ortho + Physio clinic** and
+  **Dental clinic**. Click **Dentist / Owner** under *Dental clinic* → **Sign in**.
+- **Dental star data (who to open):**
+
+| Patient | Use for |
+|---|---|
+| **Rohan Desai** | Treatment plan: *"Irreversible pulpitis, 36"* → **tooth chart** (RCT) + Rx + **part-paid RCT** (₹3,000 balance) |
+| **Sneha Kulkarni** | **6-month recall** on WhatsApp → booked back in (the retention/growth lever) |
+| **Imran Pasha** | Impacted wisdom tooth → **OPG** (shared on WhatsApp) → **oral-surgeon referral letter** |
+| **Mohan Prabhu** | Fractured front tooth → **crown**, pre-op **IOPA ordered** (in the X-ray worklist) |
+| **Nadia Rahman** | Patient **rescheduled** via the WhatsApp link (surfaces on the desk) |
+| **Suresh Babu** | Patient **cancelled** via the WhatsApp link (freed slot) |
 
 ---
 
@@ -140,7 +160,7 @@ Each use case: **Scenario** (who/why) · **Demo path** (what to click) · **Talk
 | Owner dashboard (F-22) | 14 | ✅ Live |
 | Data export/backup (F-26) | 15 | ✅ Live |
 | Compliance config + role-based access (F-23) | 16 | ✅ Live — real login + **server-enforced RBAC**: menus, pages AND actions gated by role (PR-A + PR-B). Demo: sign in as Front Desk vs Owner and note the blocked areas |
-| Clinic type + Dental vertical (F-31/32) | 17 | ✅ Live — Clinic OS Phase 1 (merged #11) — Settings "Clinic type" flips modules/menus/terminology; Dental adds the odontogram + tooth-chart on visits |
+| Clinic type + Dental vertical (F-31/32) | 17 | ✅ Live — Clinic OS Phase 1 (merged #11) — Settings "Clinic type" flips modules/menus/terminology; Dental adds the odontogram + tooth-chart on visits. **A fully-seeded dental demo clinic** (env-branded via `DEMO_DENTAL_*`) now ships alongside the ortho one — pitch runbook in [`DENTAL-DEMO.md`](DENTAL-DEMO.md). Patient-profile physio card now hidden in Dental mode |
 | Multi-tenancy data layer (F-30) | — | ✅ Live (merged #13 + #15) — each clinic's data is isolated by a fail-closed tenant-scoped DB client; one deployment hosts many clinics (automated isolation test) |
 | Self-serve signup + staff mgmt (F-33 / F-23 PR-C) | — | 🟡 PR open — Clinic OS Phase 3: a new clinic signs up at `/signup` (clinic + owner + sample data → straight into a working, specialty-configured dashboard); the owner then manages staff in **Settings → Staff & access** (add, activate/deactivate, reset password) |
 
