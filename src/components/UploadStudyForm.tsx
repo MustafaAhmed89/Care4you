@@ -1,11 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Upload, X } from "lucide-react";
 import { uploadStudy } from "@/app/actions";
 
-export default function UploadStudyForm({ patientId, compact }: { patientId: string; compact?: boolean }) {
+export default function UploadStudyForm({
+  patientId,
+  compact,
+  regions,
+  regionPlaceholder,
+  viewPlaceholder,
+  reportPlaceholder,
+}: {
+  patientId: string;
+  compact?: boolean;
+  regions: readonly string[];
+  regionPlaceholder: string;
+  viewPlaceholder: string;
+  reportPlaceholder: string;
+}) {
   const [open, setOpen] = useState(false);
+  const dlId = useId(); // unique datalist id — this form renders more than once per page
 
   if (!open) {
     return (
@@ -33,11 +48,16 @@ export default function UploadStudyForm({ patientId, compact }: { patientId: str
         <input type="hidden" name="patientId" value={patientId} />
         <div>
           <label className="label">Body part</label>
-          <input name="bodyPart" required className="input" placeholder="e.g. Right Knee" />
+          <input name="bodyPart" required className="input" list={dlId} placeholder={regionPlaceholder} />
+          <datalist id={dlId}>
+            {regions.map((r) => (
+              <option key={r} value={r} />
+            ))}
+          </datalist>
         </div>
         <div>
           <label className="label">View</label>
-          <input name="view" className="input" placeholder="AP + Lateral" />
+          <input name="view" className="input" placeholder={viewPlaceholder} />
         </div>
         <div>
           <label className="label">Side</label>
@@ -53,7 +73,7 @@ export default function UploadStudyForm({ patientId, compact }: { patientId: str
         </div>
         <div className="col-span-2">
           <label className="label">Report / impression (optional)</label>
-          <textarea name="reportText" rows={2} className="input" placeholder="e.g. No fracture; soft-tissue swelling." />
+          <textarea name="reportText" rows={2} className="input" placeholder={reportPlaceholder} />
         </div>
         <div className="col-span-2 flex justify-end">
           <button type="submit" className="btn-primary">

@@ -6,6 +6,14 @@
 // See CLINIC-OS-PLAN.md §3.4–3.5.
 
 import type { ResourceKey } from "./constants";
+import {
+  XRAY_REGIONS,
+  XRAY_VIEWS,
+  DENTAL_XRAY_REGIONS,
+  DENTAL_XRAY_VIEWS,
+  REFERRAL_SPECIALTIES,
+  DENTAL_REFERRAL_SPECIALTIES,
+} from "./constants";
 
 export type SpecialtyKey = "ORTHO" | "DENTAL" | "GP" | "DERMA";
 
@@ -22,6 +30,17 @@ export type SpecialtyLabels = {
   sideLabel?: string; // Visit.injurySide; undefined = hide
 };
 
+// Imaging vocabulary pack — the imaging order/capture/upload forms are one set of screens
+// whose suggestions + placeholders change per specialty (ortho knees/views vs dental IOPA/OPG).
+export type ImagingVocab = {
+  regions: readonly string[]; // body-part / region datalist suggestions
+  views: readonly string[]; // projection/view datalist suggestions
+  regionPlaceholder: string; // region input placeholder
+  viewPlaceholder: string; // view input placeholder
+  reportPlaceholder: string; // report/impression placeholder
+  machinePlaceholder: string; // X-ray machine model placeholder (capture form)
+};
+
 export type SpecialtyProfile = {
   key: SpecialtyKey;
   label: string; // human name, e.g. "Orthopaedics"
@@ -29,6 +48,8 @@ export type SpecialtyProfile = {
   // ∩ these ∩ per-clinic overrides. Anything omitted is OFF.
   modules: Partial<Record<ModuleKey, boolean>>;
   labels: SpecialtyLabels;
+  imaging: ImagingVocab; // drives the imaging forms' suggestions/placeholders
+  referralSpecialties: readonly string[]; // onward-referral specialty datalist
   clinical: {
     injuryFields: boolean; // show Visit injury site/side block
     odontogram: boolean; // show the dental tooth chart
@@ -47,6 +68,33 @@ const CORE: Partial<Record<ModuleKey, boolean>> = {
   settings: true,
 };
 
+// Imaging vocab packs — one per specialty that uses the imaging module.
+const ORTHO_IMAGING: ImagingVocab = {
+  regions: XRAY_REGIONS,
+  views: XRAY_VIEWS,
+  regionPlaceholder: "Right Knee",
+  viewPlaceholder: "AP + Lateral",
+  reportPlaceholder: "e.g. No fracture; soft-tissue swelling.",
+  machinePlaceholder: "Siemens Multix",
+};
+const DENTAL_IMAGING: ImagingVocab = {
+  regions: DENTAL_XRAY_REGIONS,
+  views: DENTAL_XRAY_VIEWS,
+  regionPlaceholder: "IOPA — 36",
+  viewPlaceholder: "Periapical",
+  reportPlaceholder: "e.g. Deep caries 36 with periapical radiolucency.",
+  machinePlaceholder: "Carestream CS 8100",
+};
+const DERMA_IMAGING: ImagingVocab = {
+  // "imaging" is reused for clinical photographs in dermatology.
+  regions: ["Clinical photograph", "Dermoscopy", "Wood's lamp"],
+  views: [],
+  regionPlaceholder: "Affected area — e.g. left forearm",
+  viewPlaceholder: "",
+  reportPlaceholder: "e.g. Well-defined erythematous plaque with scale.",
+  machinePlaceholder: "Clinical camera / dermatoscope",
+};
+
 export const SPECIALTIES: Record<SpecialtyKey, SpecialtyProfile> = {
   ORTHO: {
     key: "ORTHO",
@@ -60,6 +108,8 @@ export const SPECIALTIES: Record<SpecialtyKey, SpecialtyProfile> = {
       siteLabel: "Injury site",
       sideLabel: "Side",
     },
+    imaging: ORTHO_IMAGING,
+    referralSpecialties: REFERRAL_SPECIALTIES,
     clinical: { injuryFields: true, odontogram: false },
   },
 
@@ -76,6 +126,8 @@ export const SPECIALTIES: Record<SpecialtyKey, SpecialtyProfile> = {
       providerTitle: "Dentist",
       // no injury site/side for dental — the odontogram replaces it
     },
+    imaging: DENTAL_IMAGING,
+    referralSpecialties: DENTAL_REFERRAL_SPECIALTIES,
     clinical: { injuryFields: false, odontogram: true },
   },
 
@@ -90,6 +142,8 @@ export const SPECIALTIES: Record<SpecialtyKey, SpecialtyProfile> = {
       chiefComplaint: "Presenting complaint",
       providerTitle: "General Physician",
     },
+    imaging: ORTHO_IMAGING, // imaging module is off for GP; generic default if ever enabled
+    referralSpecialties: REFERRAL_SPECIALTIES,
     clinical: { injuryFields: false, odontogram: false },
   },
 
@@ -104,6 +158,8 @@ export const SPECIALTIES: Record<SpecialtyKey, SpecialtyProfile> = {
       providerTitle: "Dermatologist",
       siteLabel: "Lesion site",
     },
+    imaging: DERMA_IMAGING,
+    referralSpecialties: REFERRAL_SPECIALTIES,
     clinical: { injuryFields: false, odontogram: false },
   },
 };
