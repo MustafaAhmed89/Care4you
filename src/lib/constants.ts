@@ -220,6 +220,32 @@ export const DENTAL_PROCEDURES: string[] = [
   "OPG / X-ray",
 ];
 
+// Dental imaging vocabulary — used by the imaging order/capture/upload forms when the
+// clinic's specialty is DENTAL (via the specialty profile), instead of the ortho XRAY_* lists.
+export const DENTAL_XRAY_REGIONS = [
+  "IOPA (Periapical)",
+  "OPG (Panoramic)",
+  "Bitewing",
+  "Occlusal",
+  "Lateral Cephalogram",
+  "CBCT (Cone-beam CT)",
+] as const;
+export const DENTAL_XRAY_VIEWS = ["Periapical", "Bitewing", "Panoramic", "Occlusal", "Lateral Ceph"] as const;
+
+// Dental onward-referral targets (the dental analogue of REFERRAL_SPECIALTIES above).
+export const DENTAL_REFERRAL_SPECIALTIES = [
+  "Oral & Maxillofacial Surgery",
+  "Orthodontics",
+  "Endodontics",
+  "Periodontics",
+  "Prosthodontics",
+  "Pedodontics (Paediatric Dentistry)",
+  "Oral Medicine & Radiology",
+  "Oral Pathology",
+  "ENT (Otolaryngology)",
+  "Higher Centre / Dental College",
+] as const;
+
 // ── RBAC (F-23 PR-B) ──────────────────────────────────────────────────────
 // Single source of truth for role-based access. `RESOURCE_ROLES` drives BOTH the
 // sidebar menus and the server-side PAGE guards (see requireResource). Server

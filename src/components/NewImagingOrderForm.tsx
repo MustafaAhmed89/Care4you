@@ -1,15 +1,24 @@
 "use client";
 
 import { createImagingOrder } from "@/app/actions";
-import { XRAY_REGIONS, XRAY_VIEWS, XRAY_SIDES } from "@/lib/constants";
+import { XRAY_SIDES } from "@/lib/constants";
 
 // F-09 — doctor places an imaging order that lands in the technician worklist.
+// Region/view vocabulary is specialty-driven (ortho knees/views vs dental IOPA/OPG) — passed in.
 export default function NewImagingOrderForm({
   patients,
   doctors,
+  regions,
+  views,
+  regionPlaceholder,
+  viewPlaceholder,
 }: {
   patients: { id: string; name: string; phone: string }[];
   doctors: { id: string; name: string }[];
+  regions: readonly string[];
+  views: readonly string[];
+  regionPlaceholder: string;
+  viewPlaceholder: string;
 }) {
   return (
     <form action={createImagingOrder} className="grid grid-cols-2 gap-3 p-5">
@@ -25,18 +34,18 @@ export default function NewImagingOrderForm({
       </div>
       <div>
         <label className="label">Region</label>
-        <input name="region" required className="input" list="xray-regions" placeholder="Right Knee" />
+        <input name="region" required className="input" list="xray-regions" placeholder={regionPlaceholder} />
         <datalist id="xray-regions">
-          {XRAY_REGIONS.map((r) => (
+          {regions.map((r) => (
             <option key={r} value={r} />
           ))}
         </datalist>
       </div>
       <div>
         <label className="label">View</label>
-        <input name="view" className="input" list="xray-views" placeholder="AP + Lateral" />
+        <input name="view" className="input" list="xray-views" placeholder={viewPlaceholder} />
         <datalist id="xray-views">
-          {XRAY_VIEWS.map((v) => (
+          {views.map((v) => (
             <option key={v} value={v} />
           ))}
         </datalist>
@@ -63,7 +72,7 @@ export default function NewImagingOrderForm({
       </div>
       <div className="col-span-2">
         <label className="label">Clinical note (optional)</label>
-        <input name="note" className="input" placeholder="Indication, e.g. trauma — rule out fracture" />
+        <input name="note" className="input" placeholder="Indication — reason for the study" />
       </div>
       <div className="col-span-2 flex justify-end">
         <button className="btn-primary">Place order</button>

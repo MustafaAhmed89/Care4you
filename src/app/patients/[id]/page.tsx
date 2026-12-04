@@ -9,7 +9,8 @@ import UploadStudyForm from "@/components/UploadStudyForm";
 import NewInvoiceForm from "@/components/NewInvoiceForm";
 import { inr, fmtDate, fmtDateTime, initials, ageGender } from "@/lib/format";
 import { STATUS_BADGE, MESSAGE_TYPE_LABELS, SCHEDULE_FLAG_LABELS, REFERRAL_URGENCY_LABELS } from "@/lib/constants";
-import { moduleIsEnabled } from "@/lib/clinicConfig";
+import { getClinicConfig } from "@/lib/clinicConfig";
+import { moduleEnabled } from "@/lib/specialties";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,10 @@ export default async function PatientPage({
 
   // Clinic OS — hide physio UI for specialties that have it off (e.g. a dental clinic). The
   // physio nav + page are already gated; this is the last physio surface on the patient view.
-  const showPhysio = await moduleIsEnabled("physio");
+  // The same profile drives the imaging-upload vocabulary (ortho regions vs dental IOPA/OPG).
+  const { profile } = await getClinicConfig();
+  const showPhysio = moduleEnabled(profile, "physio");
+  const imaging = profile.imaging;
 
   const dues = patient.invoices.reduce((s, inv) => {
     const total = inv.lines.reduce((a, l) => a + l.lineTotal, 0);
@@ -93,7 +97,14 @@ export default async function PatientPage({
             <Link href={`/patients/${patient.id}/refer`} className="btn-ghost btn-sm">
               <ArrowUpRight size={15} /> Refer
             </Link>
-            <UploadStudyForm patientId={patient.id} compact />
+            <UploadStudyForm
+              patientId={patient.id}
+              compact
+              regions={imaging.regions}
+              regionPlaceholder={imaging.regionPlaceholder}
+              viewPlaceholder={imaging.viewPlaceholder}
+              reportPlaceholder={imaging.reportPlaceholder}
+            />
             <form action={sendMessage}>
               <input type="hidden" name="patientId" value={patient.id} />
               <input type="hidden" name="type" value="RECALL" />
@@ -193,7 +204,14 @@ export default async function PatientPage({
 
           {/* Imaging */}
           <Card>
-            <CardHeader title="X-ray / Imaging" subtitle={`${patient.studies.length} studies`} action={<UploadStudyForm patientId={patient.id} compact />} />
+            <CardHeader title="X-ray / Imaging" subtitle={`${patient.studies.length} studies`} action={<UploadStudyForm
+              patientId={patient.id}
+              compact
+              regions={imaging.regions}
+              regionPlaceholder={imaging.regionPlaceholder}
+              viewPlaceholder={imaging.viewPlaceholder}
+              reportPlaceholder={imaging.reportPlaceholder}
+            />} />
             {patient.studies.length === 0 ? (
               <EmptyState>No imaging on record.</EmptyState>
             ) : (

@@ -8,9 +8,13 @@ import { captureImagingStudy } from "@/app/actions";
 export default function CaptureStudyForm({
   orderId,
   operators,
+  machinePlaceholder,
+  reportPlaceholder,
 }: {
   orderId: string;
   operators: { id: string; name: string }[];
+  machinePlaceholder: string;
+  reportPlaceholder: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -38,7 +42,7 @@ export default function CaptureStudyForm({
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <div>
           <label className="label">Machine</label>
-          <input name="machineModel" className="input !py-1.5" placeholder="Siemens Multix" />
+          <input name="machineModel" className="input !py-1.5" placeholder={machinePlaceholder} />
         </div>
         <div>
           <label className="label">kVp</label>
@@ -62,7 +66,7 @@ export default function CaptureStudyForm({
       </div>
       <div>
         <label className="label">Report / impression (optional)</label>
-        <input name="reportText" className="input !py-1.5" placeholder="e.g. No fracture; mild degenerative changes" />
+        <input name="reportText" className="input !py-1.5" placeholder={reportPlaceholder} />
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" onClick={() => setOpen(false)} className="btn-ghost btn-sm">
