@@ -9,6 +9,7 @@ import UploadStudyForm from "@/components/UploadStudyForm";
 import NewInvoiceForm from "@/components/NewInvoiceForm";
 import { inr, fmtDate, fmtDateTime, initials, ageGender } from "@/lib/format";
 import { STATUS_BADGE, MESSAGE_TYPE_LABELS, SCHEDULE_FLAG_LABELS, REFERRAL_URGENCY_LABELS } from "@/lib/constants";
+import { moduleIsEnabled } from "@/lib/clinicConfig";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,10 @@ export default async function PatientPage({
   ]);
 
   if (!patient) notFound();
+
+  // Clinic OS — hide physio UI for specialties that have it off (e.g. a dental clinic). The
+  // physio nav + page are already gated; this is the last physio surface on the patient view.
+  const showPhysio = await moduleIsEnabled("physio");
 
   const dues = patient.invoices.reduce((s, inv) => {
     const total = inv.lines.reduce((a, l) => a + l.lineTotal, 0);
@@ -279,7 +284,8 @@ export default async function PatientPage({
 
         {/* Right column */}
         <div className="space-y-5">
-          {/* Physio */}
+          {/* Physio — hidden when the specialty has physio off (e.g. a dental clinic, F-32) */}
+          {showPhysio && (
           <Card>
             <CardHeader
               title="Physiotherapy"
@@ -343,6 +349,7 @@ export default async function PatientPage({
               </div>
             )}
           </Card>
+          )}
 
           {/* Billing */}
           <Card>

@@ -36,6 +36,16 @@ export const DEMO_LOGINS: { role: string; label: string; email: string }[] = [
   { role: "ADMIN", label: "Admin", email: "admin@care4you.demo" },
 ];
 
+// Clinic OS multi-specialty — a SECOND demo clinic (DENTAL), seeded by src/lib/dentalSeed.ts.
+// These quick-fill pills drop straight into the dental tenant so the demo can show the
+// odontogram, tooth charts, 6-month recalls and treatment-plan billing. Same DEMO_PASSWORD.
+// Emails are fixed + neutral; the clinic's displayed brand is env-driven (see dentalSeed.ts).
+export const DEMO_LOGINS_DENTAL: { role: string; label: string; email: string }[] = [
+  { role: "OWNER_DOCTOR", label: "Dentist / Owner", email: "owner@dental.demo" },
+  { role: "FRONT_DESK", label: "Front Desk", email: "frontdesk@dental.demo" },
+  { role: "ADMIN", label: "Admin", email: "admin@dental.demo" },
+];
+
 export const APPT_STATUS = {
   BOOKED: "BOOKED",
   CONFIRMED: "CONFIRMED",
