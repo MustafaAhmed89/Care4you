@@ -1,7 +1,7 @@
 # OrthoCare — Project Journal
 
 > Running log + handoff notes for the OrthoCare clinic-management MVP.
-> **Last updated:** 2026-12-04 · **Maintainer:** Mustafa Ahmed
+> **Last updated:** 2026-12-30 · **Maintainer:** Mustafa Ahmed
 
 ---
 
@@ -367,5 +367,10 @@ npm run reset      # wipe + reload fresh demo data (targets Neon)
 - The four shared form components (`NewImagingOrderForm`, `UploadStudyForm`, `CaptureStudyForm`, `NewReferralForm`) now take their suggestions + placeholders as **props** instead of importing the ortho constants; the three pages that render them (`/imaging`, patient detail ×2 upload forms, `/patients/[id]/refer`) resolve the clinic's profile (`specialtyProfile(clinic.specialty)` / `getClinicConfig()`) and pass the right pack. `UploadStudyForm`'s body-part datalist uses `useId()` (it renders twice on the patient page). The referral **reason** placeholder was de-ortho'd to a generic prompt.
 - **Verified end-to-end** on the shared Neon DB, `tsc --noEmit` clean: signed in as `owner@dental.demo` → `/imaging` Region = IOPA/OPG/… (placeholder "IOPA — 36"), Capture machine = "Carestream CS 8100"; Imran's **Refer** specialty = Oral & Maxillofacial Surgery + dental faculty list; patient **Add X-ray** body-part datalist dental. **Regression-checked ortho** (`owner@care4you.demo`): Region still Right Knee/Lumbar Spine/…, "AP + Lateral" — unchanged. No console errors.
 - **Deliverable:** this entry (DEMO.md unchanged — no new demo *use case*, this corrects the vocabulary of the existing imaging/referral surfaces).
+
+**2026-12-30 — Fix: Reports 7-day collections chart used the server's day, not the clinic's**
+- **Bug:** on Vercel (UTC) the "Collections — last 7 days" chart bucketed with `setHours()` and labelled with `format()`, so today's bar was missing and weekday labels were a day behind, while the "Collected today" card (IST) was right. Invisible on a local IST machine.
+- **Fix:** new `recentDays(count)` in `src/lib/day.ts` (IST day boundaries + labels, independent of server timezone); `/reports` uses it. `todayRange()` takes an optional `now`. No schema or data change.
+- **Verified:** same payments bucketed under `TZ=UTC` — old logic drops today, new gives the right bars; `tsc --noEmit` clean; page renders locally.
 
 <!-- Add new dated entries above this line as work continues. -->
