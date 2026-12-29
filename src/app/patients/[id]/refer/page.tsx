@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
+import { getClinicConfig } from "@/lib/clinicConfig";
 import { BackLink, Avatar } from "@/components/ui";
 import NewReferralForm from "@/components/NewReferralForm";
 import { initials, ageGender, fmtDate } from "@/lib/format";
@@ -17,6 +18,9 @@ export default async function NewReferralPage({
   await requireResource("referral");
   const patient = await prisma.patient.findUnique({ where: { id: params.id } });
   if (!patient) notFound();
+
+  // Onward-referral specialties adapt to the clinic's specialty (ortho vs dental faculties).
+  const { profile } = await getClinicConfig();
 
   let providerId = searchParams.providerId;
   if (!providerId) {
@@ -70,6 +74,7 @@ export default async function NewReferralPage({
         patientId={patient.id}
         providerId={providerId}
         visitId={visit?.id}
+        specialties={profile.referralSpecialties}
         defaultReason={defaultReason}
         defaultSummary={defaultSummary}
         defaultMedications={defaultMedications}

@@ -1,12 +1,12 @@
 "use client";
 
 import { createReferral } from "@/app/actions";
-import { REFERRAL_SPECIALTIES } from "@/lib/constants";
 
 export default function NewReferralForm({
   patientId,
   providerId,
   visitId,
+  specialties,
   defaultReason = "",
   defaultSummary = "",
   defaultMedications = "",
@@ -14,6 +14,7 @@ export default function NewReferralForm({
   patientId: string;
   providerId: string;
   visitId?: string;
+  specialties: readonly string[];
   defaultReason?: string;
   defaultSummary?: string;
   defaultMedications?: string;
@@ -38,9 +39,9 @@ export default function NewReferralForm({
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <label className="label">Specialty / service</label>
-          <input name="specialty" className="input" list="referral-specialties" placeholder="Spine Surgery" />
+          <input name="specialty" className="input" list="referral-specialties" placeholder={specialties[0] ?? "Specialty"} />
           <datalist id="referral-specialties">
-            {REFERRAL_SPECIALTIES.map((s) => (
+            {specialties.map((s) => (
               <option key={s} value={s} />
             ))}
           </datalist>
@@ -62,7 +63,7 @@ export default function NewReferralForm({
           rows={2}
           className="input"
           defaultValue={defaultReason}
-          placeholder="e.g. Chronic low back pain not responding to conservative care — for MRI and surgical opinion."
+          placeholder="e.g. provisional diagnosis and the opinion or management you're seeking."
         />
       </div>
 

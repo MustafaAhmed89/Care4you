@@ -3,6 +3,7 @@ import { Share2, ScanLine, ShieldCheck, X } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
 import { getCurrentClinic } from "@/lib/clinicConfig";
+import { specialtyProfile } from "@/lib/specialties";
 import { shareStudy, cancelImagingOrder } from "@/app/actions";
 import { PageHeader, Card, CardHeader, Badge, StatCard, EmptyState } from "@/components/ui";
 import NewImagingOrderForm from "@/components/NewImagingOrderForm";
@@ -34,6 +35,9 @@ export default async function ImagingPage() {
     prisma.staff.findMany({ where: { isProvider: true, active: true }, orderBy: { role: "asc" } }),
     prisma.staff.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
   ]);
+
+  // Imaging vocabulary adapts to the clinic's specialty (ortho regions/views vs dental IOPA/OPG).
+  const imaging = specialtyProfile(clinic?.specialty).imaging;
 
   const pending = studies.filter((s) => s.reportStatus === "PENDING").length;
   const ready = studies.filter((s) => s.reportStatus === "READY").length;
@@ -112,7 +116,12 @@ export default async function ImagingPage() {
                     Ordered by {o.orderedBy.name} · {fmtDate(o.createdAt)}
                     {o.note ? ` · ${o.note}` : ""}
                   </p>
-                  <CaptureStudyForm orderId={o.id} operators={staff.map((s) => ({ id: s.id, name: s.name }))} />
+                  <CaptureStudyForm
+                    orderId={o.id}
+                    operators={staff.map((s) => ({ id: s.id, name: s.name }))}
+                    machinePlaceholder={imaging.machinePlaceholder}
+                    reportPlaceholder={imaging.reportPlaceholder}
+                  />
                 </div>
                 <form action={cancelImagingOrder}>
                   <input type="hidden" name="id" value={o.id} />
@@ -133,6 +142,10 @@ export default async function ImagingPage() {
           <NewImagingOrderForm
             patients={patients.map((p) => ({ id: p.id, name: p.name, phone: p.phone }))}
             doctors={providers.map((d) => ({ id: d.id, name: d.name }))}
+            regions={imaging.regions}
+            views={imaging.views}
+            regionPlaceholder={imaging.regionPlaceholder}
+            viewPlaceholder={imaging.viewPlaceholder}
           />
         </Card>
 
