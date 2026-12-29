@@ -2,9 +2,8 @@ import { prisma } from "@/lib/db";
 import { requireResource } from "@/lib/session";
 import { PageHeader, Card, CardHeader, StatCard } from "@/components/ui";
 import { inr } from "@/lib/format";
-import { format, subDays } from "date-fns";
 import { SERVICE_LABELS } from "@/lib/constants";
-import { todayRange } from "@/lib/day";
+import { todayRange, recentDays } from "@/lib/day";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +19,11 @@ const ITEM_LABELS: Record<string, string> = {
 export default async function ReportsPage() {
   await requireResource("reports");
   const { start, end } = todayRange();
-  const weekAgo = subDays(start, 6);
+  const week = recentDays(7);
 
   const [apptsToday, weekPayments, invoices, packages] = await Promise.all([
     prisma.appointment.findMany({ where: { scheduledStart: { gte: start, lte: end } } }),
-    prisma.payment.findMany({ where: { paidAt: { gte: weekAgo } }, include: { invoice: { include: { lines: true } } } }),
+    prisma.payment.findMany({ where: { paidAt: { gte: week[0].start } }, include: { invoice: { include: { lines: true } } } }),
     prisma.invoice.findMany({ include: { lines: true, payments: true } }),
     prisma.physioPackage.findMany(),
   ]);
@@ -53,17 +52,11 @@ export default async function ReportsPage() {
   const revEntries = Object.entries(revByType).sort((a, b) => b[1] - a[1]);
   const revMax = Math.max(1, ...revEntries.map(([, v]) => v));
 
-  // Collections last 7 days
-  const days: { label: string; total: number }[] = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = subDays(start, i);
-    const dStart = new Date(d);
-    dStart.setHours(0, 0, 0, 0);
-    const dEnd = new Date(d);
-    dEnd.setHours(23, 59, 59, 999);
-    const total = weekPayments.filter((p) => p.paidAt >= dStart && p.paidAt <= dEnd).reduce((s, p) => s + p.amount, 0);
-    days.push({ label: format(d, "EEE"), total });
-  }
+  // Collections last 7 days (clinic days, so the last bar matches "Collected today")
+  const days = week.map((d) => ({
+    label: d.label,
+    total: weekPayments.filter((p) => p.paidAt >= d.start && p.paidAt <= d.end).reduce((s, p) => s + p.amount, 0),
+  }));
   const dayMax = Math.max(1, ...days.map((d) => d.total));
 
   return (
